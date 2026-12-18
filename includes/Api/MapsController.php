@@ -107,7 +107,11 @@ class MapsController
     public function create_map($request)
     {
         $id = $this->maps->create($request->get_params());
-        return rest_ensure_response(['map' => $this->maps->get($id)], 201);
+
+        $response = rest_ensure_response(['map' => $this->maps->get($id)]);
+        $response->set_status(201);
+
+        return $response;
     }
 
     public function update_map($request)

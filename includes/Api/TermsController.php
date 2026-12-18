@@ -69,7 +69,11 @@ class TermsController
             $status = $result['error'] === 'not_found' ? 404 : ($result['error'] === 'duplicate_slug' ? 409 : 400);
             return new \WP_Error($code, $result['error'], ['status' => $status]);
         }
-        return rest_ensure_response(['term' => $result], 201);
+
+        $response = rest_ensure_response(['term' => $result]);
+        $response->set_status(201);
+
+        return $response;
     }
 
     public function update_term($request)

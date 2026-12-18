@@ -64,7 +64,11 @@ class MarkersController
         } catch (\InvalidArgumentException $e) {
             return new \WP_Error('gsm_invalid_marker', $e->getMessage(), ['status' => 400]);
         }
-        return rest_ensure_response(['marker' => $marker], 201);
+
+        $response = rest_ensure_response(['marker' => $marker]);
+        $response->set_status(201);
+
+        return $response;
     }
 
     public function update_marker($request)

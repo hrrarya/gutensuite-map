@@ -1,0 +1,373 @@
+/*
+ * GutenSuite Map — admin app styles.
+ */
+
+#gutensuite-map-body {
+	--gsm-admin-accent: #2271b1;
+	--gsm-admin-border: #dcdcde;
+	--gsm-admin-radius: 6px;
+	margin-right: -20px;
+}
+
+.gsm-admin * {
+	box-sizing: border-box;
+}
+
+.gsm-admin {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 14px;
+	color: #1e1e1e;
+}
+
+.gsm-admin-header {
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	padding: 0 0 16px;
+	border-bottom: 1px solid var(--gsm-admin-border);
+	margin-bottom: 16px;
+}
+
+.gsm-admin-header h1 {
+	font-size: 23px;
+	font-weight: 400;
+	margin: 0 12px 0 0;
+	padding: 0;
+}
+
+.gsm-admin-nav {
+	display: flex;
+	gap: 4px;
+}
+
+.gsm-admin-nav button {
+	padding: 8px 14px;
+	border: 1px solid transparent;
+	border-radius: var(--gsm-admin-radius);
+	background: transparent;
+	cursor: pointer;
+	font-size: 14px;
+}
+
+.gsm-admin-nav button.is-active {
+	background: #fff;
+	border-color: var(--gsm-admin-border);
+	border-bottom-color: #fff;
+	font-weight: 600;
+}
+
+/* Buttons */
+.gsm-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 6px 14px;
+	border: 1px solid var(--gsm-admin-border);
+	border-radius: var(--gsm-admin-radius);
+	background: #fff;
+	cursor: pointer;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #22303c;
+	text-decoration: none;
+}
+
+.gsm-btn:hover {
+	background: #f6f7f7;
+	border-color: #c3c4c7;
+}
+
+.gsm-btn.is-primary {
+	background: var(--gsm-admin-accent);
+	border-color: var(--gsm-admin-accent);
+	color: #fff;
+}
+
+.gsm-btn.is-primary:hover {
+	background: #135e96;
+	border-color: #135e96;
+	color: #fff;
+}
+
+.gsm-btn.is-destructive {
+	color: #b32d2e;
+	border-color: #b32d2e;
+}
+
+.gsm-btn.is-destructive:hover {
+	background: #fbeaea;
+}
+
+.gsm-btn.is-ghost {
+	border-color: transparent;
+	background: transparent;
+}
+
+.gsm-btn:disabled {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+
+/* Tables / cards */
+.gsm-panel {
+	background: #fff;
+	border: 1px solid var(--gsm-admin-border);
+	border-radius: var(--gsm-admin-radius);
+	padding: 20px;
+	margin-bottom: 16px;
+}
+
+.gsm-panel h2 {
+	margin: 0 0 12px;
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.gsm-table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.gsm-table th,
+.gsm-table td {
+	padding: 10px 12px;
+	text-align: left;
+	border-bottom: 1px solid #f0f0f1;
+	vertical-align: middle;
+}
+
+.gsm-table th {
+	font-weight: 600;
+	color: #50575e;
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.02em;
+}
+
+.gsm-table tbody tr:hover {
+	background: #f9f9f9;
+}
+
+.gsm-shortcode {
+	padding: 2px 8px;
+	background: #f0f0f1;
+	border-radius: 3px;
+	font-family: Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+
+/* Forms */
+.gsm-form-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 14px 20px;
+	max-width: 900px;
+}
+
+.gsm-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.gsm-field > label {
+	font-weight: 600;
+	font-size: 12px;
+	color: #50575e;
+}
+
+.gsm-field input[type="text"],
+.gsm-field input[type="number"],
+.gsm-field input[type="url"],
+.gsm-field select,
+.gsm-field textarea {
+	padding: 6px 8px;
+	border: 1px solid #8c8f94;
+	border-radius: 3px;
+	font-size: 13px;
+	width: 100%;
+}
+
+.gsm-field textarea {
+	min-height: 70px;
+	resize: vertical;
+}
+
+.gsm-field input[type="color"] {
+	width: 50px;
+	height: 32px;
+	padding: 2px;
+	border: 1px solid #8c8f94;
+	border-radius: 3px;
+	background: #fff;
+	cursor: pointer;
+}
+
+.gsm-color-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.gsm-check-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 400 !important;
+	flex-direction: row;
+	cursor: pointer;
+}
+
+.gsm-check-row input {
+	margin: 0;
+}
+
+/* Tabs */
+.gsm-tabs {
+	display: flex;
+	gap: 0;
+	border-bottom: 1px solid var(--gsm-admin-border);
+	margin-bottom: 16px;
+}
+
+.gsm-tabs button {
+	padding: 8px 16px;
+	border: none;
+	background: transparent;
+	cursor: pointer;
+	font-size: 14px;
+	border-bottom: 3px solid transparent;
+	margin-bottom: -1px;
+}
+
+.gsm-tabs button.is-active {
+	border-bottom-color: var(--gsm-admin-accent);
+	font-weight: 600;
+}
+
+/* Builder layout */
+.gsm-builder {
+	display: flex;
+	gap: 16px;
+	align-items: flex-start;
+}
+
+.gsm-builder-main {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.gsm-builder-side {
+	flex: 0 0 340px;
+}
+
+.gsm-canvas-wrap {
+	height: 420px;
+	border: 1px solid var(--gsm-admin-border);
+	border-radius: var(--gsm-admin-radius);
+	overflow: hidden;
+	position: relative;
+}
+
+.gsm-canvas-hint {
+	position: absolute;
+	bottom: 8px;
+	left: 8px;
+	z-index: 800;
+	padding: 4px 10px;
+	background: rgba(255, 255, 255, 0.9);
+	border-radius: 4px;
+	font-size: 12px;
+	color: #50575e;
+	pointer-events: none;
+}
+
+/* Marker list rows */
+.gsm-marker-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 10px;
+	border-bottom: 1px solid #f0f0f1;
+	cursor: pointer;
+}
+
+.gsm-marker-row:hover,
+.gsm-marker-row.is-selected {
+	background: #f0f6fc;
+}
+
+.gsm-marker-row svg {
+	flex: 0 0 auto;
+}
+
+.gsm-marker-row .gsm-marker-row-title {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Pin preview */
+.gsm-pin-preview {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 64px;
+	background: repeating-conic-gradient(#eaeaea 0% 25%, #fff 0% 50%) 50% / 16px 16px;
+	border: 1px solid var(--gsm-admin-border);
+	border-radius: var(--gsm-admin-radius);
+}
+
+/* Notices */
+.gsm-notice {
+	padding: 10px 14px;
+	border-radius: var(--gsm-admin-radius);
+	margin-bottom: 16px;
+	font-size: 13px;
+}
+
+.gsm-notice.is-success {
+	background: #edfaed;
+	color: #1a7d33;
+}
+
+.gsm-notice.is-error {
+	background: #fcf0f1;
+	color: #b32d2e;
+}
+
+.gsm-empty {
+	padding: 40px 20px;
+	text-align: center;
+	color: #646970;
+}
+
+.gsm-inline {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	flex-wrap: wrap;
+}
+
+.gsm-chip {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 10px;
+	border-radius: 999px;
+	background: #f0f0f1;
+	font-size: 12px;
+	color: #50575e;
+}
+
+@media (max-width: 960px) {
+	.gsm-builder {
+		flex-direction: column;
+	}
+
+	.gsm-builder-side {
+		flex-basis: auto;
+		width: 100%;
+	}
+}
