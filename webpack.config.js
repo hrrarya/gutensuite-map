@@ -6,6 +6,7 @@ const config = {
 	...defaultConfig,
 	entry: {
 		"gutensuite-map.core.min": path.resolve(__dirname, "react_app/index.js"),
+		"gutensuite-map.frontend.min": path.resolve(__dirname, "frontend_app/index.js"),
 	},
 	output: {
 		path: path.resolve(__dirname, "assets/js"),
@@ -22,6 +23,10 @@ const config = {
 		"@wordpress/i18n": ["vendor", "wp", "i18n"],
 		"@wordpress/hooks": ["vendor", "wp", "hooks"],
 		"@wordpress/api-fetch": ["vendor", "wp", "apiFetch"],
+
+		// Leaflet is loaded as a global from the bundled lib on the
+		// frontend (assets/lib/leaflet/leaflet.js).
+		leaflet: "L",
 	},
 };
 
