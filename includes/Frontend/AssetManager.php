@@ -8,9 +8,14 @@ namespace GutenSuiteMap\Frontend;
  * Everything is *registered* early but only *enqueued* by the
  * shortcode handler when a map actually renders, so pages without
  * [gutensuite-map] get 0 KB of plugin assets.
+ *
+ * Leaflet is webpack-bundled into the frontend chunk (npm leaflet),
+ * so one script handle carries the whole map engine.
  */
 class AssetManager
 {
+    const FRONTEND_HANDLE = 'gutensuite-map-frontend';
+
     public function __construct()
     {
         add_action('wp_enqueue_scripts', [$this, 'register_assets']);
@@ -18,32 +23,19 @@ class AssetManager
 
     public function register_assets()
     {
-        // Bundled Leaflet.
+        // Plugin frontend styles (map + filters + list).
         wp_register_style(
-            'gutensuite-map-leaflet',
-            GUTENSUITE_MAP_ASSETS_URI . 'lib/leaflet/leaflet.css',
-            [],
-            GUTENSUITE_MAP_VERSION
-        );
-        wp_register_script(
-            'gutensuite-map-leaflet',
-            GUTENSUITE_MAP_ASSETS_URI . 'lib/leaflet/leaflet.js',
-            [],
-            GUTENSUITE_MAP_VERSION,
-            true
-        );
-
-        // Plugin frontend engine.
-        wp_register_style(
-            'gutensuite-map-frontend',
+            self::FRONTEND_HANDLE,
             GUTENSUITE_MAP_ASSETS_URI . 'css/frontend.css',
             [],
             GUTENSUITE_MAP_VERSION
         );
+
+        // Engine: adapter + OSM Leaflet driver (leaflet bundled inside).
         wp_register_script(
-            'gutensuite-map-frontend',
+            self::FRONTEND_HANDLE,
             GUTENSUITE_MAP_ASSETS_URI . 'js/gutensuite-map.frontend.min.js',
-            ['gutensuite-map-leaflet'],
+            [],
             GUTENSUITE_MAP_VERSION,
             true
         );
@@ -57,13 +49,11 @@ class AssetManager
      */
     public static function enqueue_map_assets()
     {
-        wp_enqueue_style('gutensuite-map-leaflet');
-        wp_enqueue_style('gutensuite-map-frontend');
-        wp_enqueue_script('gutensuite-map-leaflet');
-        wp_enqueue_script('gutensuite-map-frontend');
+        wp_enqueue_style(self::FRONTEND_HANDLE);
+        wp_enqueue_script(self::FRONTEND_HANDLE);
 
         wp_localize_script(
-            'gutensuite-map-frontend',
+            self::FRONTEND_HANDLE,
             'gutensuiteMapFrontend',
             [
                 'restUrl' => esc_url_raw(rest_url(GUTENSUITE_MAP_REST_NAMESPACE . '/')),

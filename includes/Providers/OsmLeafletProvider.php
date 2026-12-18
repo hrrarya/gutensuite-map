@@ -57,15 +57,13 @@ class OsmLeafletProvider implements ProviderInterface
     {
         $config = array_merge($this->getDefaultConfig(), (array) ($canonicalSchema['provider_config'] ?? []));
 
-        $tileUrl = $config['custom_tile_url'] !== ''
-            ? $config['custom_tile_url']
-            : (self::TILE_STYLES[$config['tile_style']] ?? self::TILE_STYLES['osm_standard'])['url'];
-
         $tileStyle = $config['custom_tile_url'] === '' && isset(self::TILE_STYLES[$config['tile_style']])
             ? $config['tile_style']
             : 'osm_standard';
 
-        $viewport = (array) ($canonicalSchema['viewport'] ?? []);
+        $tileUrl = $config['custom_tile_url'] !== ''
+            ? $config['custom_tile_url']
+            : self::TILE_STYLES[$tileStyle]['url'];
 
         return [
             'provider' => $this->getId(),
@@ -73,9 +71,9 @@ class OsmLeafletProvider implements ProviderInterface
             'tiles' => [
                 'url' => $tileUrl,
                 'attribution' => $config['attribution'],
-                'max_zoom' => (self::TILE_STYLES[$tileStyle] ?? self::TILE_STYLES['osm_standard'])['max_zoom'],
+                'max_zoom' => self::TILE_STYLES[$tileStyle]['max_zoom'],
             ],
-            'viewport' => $viewport,
+            'viewport' => $canonicalSchema['viewport'] ?? [],
             'layout' => $canonicalSchema['layout'] ?? [],
             'controls' => $canonicalSchema['controls'] ?? [],
             'markers' => array_values($canonicalSchema['markers'] ?? []),
@@ -84,7 +82,7 @@ class OsmLeafletProvider implements ProviderInterface
 
     public function getAssetHandles(): array
     {
-        // Bundled assets registered by Frontend\AssetManager.
-        return ['gutensuite-map-leaflet', 'gutensuite-map-frontend'];
+        // Leaflet is bundled inside the frontend chunk.
+        return [\GutenSuiteMap\Frontend\AssetManager::FRONTEND_HANDLE];
     }
 }

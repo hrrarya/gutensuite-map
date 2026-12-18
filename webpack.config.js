@@ -23,10 +23,7 @@ const config = {
 		"@wordpress/i18n": ["vendor", "wp", "i18n"],
 		"@wordpress/hooks": ["vendor", "wp", "hooks"],
 		"@wordpress/api-fetch": ["vendor", "wp", "apiFetch"],
-
-		// Leaflet is loaded as a global from the bundled lib on the
-		// frontend (assets/lib/leaflet/leaflet.js).
-		leaflet: "L",
+		// Leaflet is bundled from npm into the frontend chunk.
 	},
 };
 

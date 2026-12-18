@@ -9,17 +9,20 @@
 
 import { registerDriver, getDriver } from './adapter.js';
 import { createOsmLeafletDriver } from './drivers/osm-leaflet.js';
+import { createFilterPanel } from './filter-panel.js';
+import { createListView } from './list-view.js';
 
 registerDriver('osm_leaflet', createOsmLeafletDriver);
 
-const REST_BASE = window.gutensuiteMapFrontend ? window.gutensuiteMapFrontend.restUrl
-	: '/wp-json/gutensuite-map/v1/';
+const REST_BASE =
+	window.gutensuiteMapFrontend && window.gutensuiteMapFrontend.restUrl
+		? window.gutensuiteMapFrontend.restUrl
+		: '/wp-json/gutensuite-map/v1/';
 
 function init() {
-	const shells = document.querySelectorAll('.gutensuite-map-shell');
-	shells.forEach((shell) => {
+	document.querySelectorAll('.gutensuite-map-shell').forEach((shell) => {
 		hydrate(shell).catch((err) => {
-			shell.innerHTML = `<div class="gsm-error">Map could not be loaded.</div>`;
+			shell.innerHTML = '<div class="gsm-error">Map could not be loaded.</div>';
 			if (window.console) {
 				window.console.error('[gutensuite-map]', err);
 			}
@@ -28,7 +31,7 @@ function init() {
 }
 
 async function hydrate(shell) {
-	const mapId = shell.dataset.gutensuiteMapId;
+	const mapId = parseInt(shell.dataset.gutensuiteMapId, 10);
 	if (!mapId) {
 		return;
 	}
@@ -40,16 +43,14 @@ async function hydrate(shell) {
 		}
 	});
 
-	const res = await fetch(`${REST_BASE}maps/${parseInt(mapId, 10)}/render?${params.toString()}`, {
+	const res = await fetch(`${REST_BASE}maps/${mapId}/render?${params.toString()}`, {
 		headers: { Accept: 'application/json' },
 	});
-
 	if (!res.ok) {
 		throw new Error(`Render request failed: ${res.status}`);
 	}
 
-	const config = await res.json();
-	mountInstance(shell, config);
+	mountInstance(shell, await res.json());
 }
 
 function mountInstance(shell, config) {
@@ -61,7 +62,10 @@ function mountInstance(shell, config) {
 	// Category slug pre-filter from the shortcode.
 	let visibleMarkers = markers;
 	if (shell.dataset.categories) {
-		const allowed = String(shell.dataset.categories).split(',').map((s) => s.trim()).filter(Boolean);
+		const allowed = String(shell.dataset.categories)
+			.split(',')
+			.map((s) => s.trim())
+			.filter(Boolean);
 		const slugById = {};
 		terms.forEach((t) => {
 			if (t.type === 'category') {
@@ -80,25 +84,19 @@ function mountInstance(shell, config) {
 		shell.style.setProperty('--gsm-height', shell.dataset.height);
 	}
 
-	shell.classList.add(`gsm-mode-${mode}`);
+	shell.classList.add(`gsm-mode-${mode}`, `gsm-panel-${layout.filter_panel || 'left'}`);
 
 	let driver = null;
-	let filterPanel = null;
 	let listView = null;
 	let predicate = () => true;
 
 	const filtersEnabled = shell.dataset.filters !== 'false';
-	const hasFilters = terms.length > 0;
-
-	// Inner layout DOM.
-	const inner = document.createElement('div');
-	inner.className = 'gsm-inner';
-
 	const needsMap = mode !== 'list';
 	const needsList = mode !== 'map';
+	const hasTerms = terms.length > 0;
 
-	const panelSide = layout.filter_panel || 'left';
-	shell.classList.add(`gsm-panel-${panelSide}`);
+	const inner = document.createElement('div');
+	inner.className = 'gsm-inner';
 
 	let mapEl = null;
 	if (needsMap) {
@@ -108,7 +106,7 @@ function mountInstance(shell, config) {
 	}
 
 	let sideEl = null;
-	if (needsList || (filtersEnabled && hasFilters)) {
+	if (needsList || (filtersEnabled && hasTerms)) {
 		sideEl = document.createElement('aside');
 		sideEl.className = 'gsm-side';
 		inner.appendChild(sideEl);
@@ -135,15 +133,11 @@ function mountInstance(shell, config) {
 			throw new Error(`Unknown provider: ${config.provider}`);
 		}
 		driver = factory();
-		driver.mount(mapEl, config, {
-			onMarkerClick: (id) => {
-				// Future: highlight the card in the list.
-			},
-		});
+		driver.mount(mapEl, config, {});
 	}
 
-	if (filtersEnabled && hasFilters && sideEl) {
-		filterPanel = createFilterPanelSafe(sideEl, {
+	if (filtersEnabled && hasTerms && sideEl) {
+		createFilterPanel(sideEl, {
 			markers: visibleMarkers,
 			terms,
 			onChange: (pred) => {
@@ -157,7 +151,7 @@ function mountInstance(shell, config) {
 		const listContainer = document.createElement('div');
 		listContainer.className = 'gsm-list-wrap';
 		sideEl.appendChild(listContainer);
-		listView = createListViewSafe(listContainer, {
+		listView = createListView(listContainer, {
 			markers: visibleMarkers,
 			terms,
 			onCardClick: (id) => {
@@ -169,18 +163,6 @@ function mountInstance(shell, config) {
 	}
 
 	applyFilters();
-}
-
-// Lazy imports keep the bundle flat; direct imports below.
-import { createFilterPanel } from './filter-panel.js';
-import { createListView } from './list-view.js';
-
-function createFilterPanelSafe(...args) {
-	return createFilterPanel(...args);
-}
-
-function createListViewSafe(...args) {
-	return createListView(...args);
 }
 
 if (document.readyState === 'loading') {
