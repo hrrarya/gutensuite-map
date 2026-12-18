@@ -1,10 +1,10 @@
 /**
  * OpenStreetMap / Leaflet frontend driver.
- * Leaflet is webpack-bundled from npm.
+ * Leaflet JS is webpack-bundled from npm; its stylesheet is served
+ * from assets/lib/leaflet/leaflet.css (registered in AssetManager).
  */
 
 import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { renderPinSvg } from '../pin-renderer.js';
 
 export function createOsmLeafletDriver() {
@@ -125,13 +125,13 @@ export function createOsmLeafletDriver() {
 			return;
 		}
 		Object.keys(markerLayers).forEach((id) => {
-				const layer = markerLayers[id];
-				const visible = activePredicate ? activePredicate(id) : true;
-				if (visible && !map.hasLayer(layer)) {
-					map.addLayer(layer);
-				} else if (!visible && map.hasLayer(layer)) {
-					map.removeLayer(layer);
-				}
+			const layer = markerLayers[id];
+			const visible = activePredicate ? activePredicate(id) : true;
+			if (visible && !map.hasLayer(layer)) {
+				map.addLayer(layer);
+			} else if (!visible && map.hasLayer(layer)) {
+				map.removeLayer(layer);
+			}
 		});
 	}
 

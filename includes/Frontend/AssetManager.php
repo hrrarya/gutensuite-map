@@ -8,13 +8,11 @@ namespace GutenSuiteMap\Frontend;
  * Everything is *registered* early but only *enqueued* by the
  * shortcode handler when a map actually renders, so pages without
  * [gutensuite-map] get 0 KB of plugin assets.
- *
- * Leaflet is webpack-bundled into the frontend chunk (npm leaflet),
- * so one script handle carries the whole map engine.
  */
 class AssetManager
 {
     const FRONTEND_HANDLE = 'gutensuite-map-frontend';
+    const LEAFLET_HANDLE = 'gutensuite-map-leaflet';
 
     public function __construct()
     {
@@ -23,15 +21,23 @@ class AssetManager
 
     public function register_assets()
     {
+        // Leaflet stylesheet (served as a static lib file).
+        wp_register_style(
+            self::LEAFLET_HANDLE,
+            GUTENSUITE_MAP_ASSETS_URI . 'lib/leaflet/leaflet.css',
+            [],
+            '1.9.4'
+        );
+
         // Plugin frontend styles (map + filters + list).
         wp_register_style(
             self::FRONTEND_HANDLE,
             GUTENSUITE_MAP_ASSETS_URI . 'css/frontend.css',
-            [],
+            [self::LEAFLET_HANDLE],
             GUTENSUITE_MAP_VERSION
         );
 
-        // Engine: adapter + OSM Leaflet driver (leaflet bundled inside).
+        // Engine: adapter + OSM Leaflet driver (Leaflet JS bundled inside).
         wp_register_script(
             self::FRONTEND_HANDLE,
             GUTENSUITE_MAP_ASSETS_URI . 'js/gutensuite-map.frontend.min.js',
