@@ -1,0 +1,16 @@
+{
+	"name": "hrrarya/gutensuite-map",
+	"type": "project",
+	"autoload": {
+		"psr-4": {
+			"GutenSuiteMap\\": "includes/"
+		}
+	},
+	"authors": [
+		{
+			"name": "Hridoy Mozumder",
+			"email": "hrrarya6@gmail.com"
+		}
+	],
+	"require": {}
+}
