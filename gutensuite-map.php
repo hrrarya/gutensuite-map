@@ -32,6 +32,7 @@ if (!class_exists('GutenSuiteMap')) {
             register_deactivation_hook(__FILE__, [$this, 'deactivate']);
             add_action('init', [$this, 'on_init']);
             add_action('gutensuite_map_loaded', [$this, 'init_plugin']);
+            add_action('init', [$this, 'maybe_upgrade_db']);
         }
 
         public static function init()
@@ -68,12 +69,16 @@ if (!class_exists('GutenSuiteMap')) {
                 new GutenSuiteMap\Frontend();
             }
 
-            /**
-             * Register providers with the registry.
-             */
+            new GutenSuiteMap\Api\Api();
+
             $registry = GutenSuiteMap\Providers\ProviderRegistry::instance();
             $registry->register(new GutenSuiteMap\Providers\OsmLeafletProvider());
             do_action('gutensuite_map_register_providers', $registry);
+        }
+
+        public function maybe_upgrade_db()
+        {
+            GutenSuiteMap\Database\Installer::maybe_upgrade();
         }
 
         public function load_textdomain()
