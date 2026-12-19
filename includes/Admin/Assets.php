@@ -24,11 +24,22 @@ class Assets
 
         $dependencies = include $assetFile;
 
+        // Webpack-extracted CSS (leaflet stylesheet imported by MarkerCanvas).
+        $builtCss = GUTENSUITE_MAP_ASSETS_URI . 'js/gutensuite-map.core.min.css';
+        if (file_exists(GUTENSUITE_MAP_ASSETS_DIR_PATH . 'js/gutensuite-map.core.min.css')) {
+            wp_enqueue_style(
+                'gutensuite-map-core',
+                $builtCss,
+                [],
+                $dependencies['version'] ?? GUTENSUITE_MAP_VERSION
+            );
+        }
+
         wp_enqueue_style(
             'gutensuite-map-admin',
             GUTENSUITE_MAP_ASSETS_URI . 'css/gutensuite-map.css',
             [],
-            $dependencies['version'] ?? GUTENSUITE_MAP_VERSION
+            filemtime(GUTENSUITE_MAP_ASSETS_DIR_PATH . 'css/gutensuite-map.css') ?: GUTENSUITE_MAP_VERSION
         );
 
         wp_enqueue_script(
