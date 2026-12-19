@@ -1,11 +1,13 @@
 import { createRoot } from "react-dom";
 import App from "./App.jsx";
 import { createHooks } from "@wordpress/hooks";
+
 window.gutensuite_map_hooks = createHooks();
 
 document.addEventListener("DOMContentLoaded", function () {
-  const body = document.getElementById("gutensuite-map-body");
-  const root = createRoot(body);
-
-  root.render(<App />);
+	const body = document.getElementById("gutensuite-map-body");
+	if (!body) {
+		return;
+	}
+	createRoot(body).render(<App />);
 });
