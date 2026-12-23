@@ -14,11 +14,6 @@ import { createListView } from './list-view.js';
 
 registerDriver('osm_leaflet', createOsmLeafletDriver);
 
-const REST_BASE =
-	window.gutensuiteMapFrontend && window.gutensuiteMapFrontend.restUrl
-		? window.gutensuiteMapFrontend.restUrl
-		: '/wp-json/gutensuite-map/v1/';
-
 function init() {
 	document.querySelectorAll('.gutensuite-map-shell').forEach((shell) => {
 		hydrate(shell).catch((err) => {
@@ -28,6 +23,66 @@ function init() {
 			}
 		});
 	});
+}
+
+// Fallback base for whichever permalink shape the primary base lacks.
+// With plain permalinks the rewrite path (/wp-json/) 404s, and with pretty
+// permalinks the ?rest_route= form still works, so only the mismatched
+// shape needs a recovery candidate.
+function restBaseCandidates(shell) {
+	const bases = [
+		shell.dataset.restBase,
+		window.gutensuiteMapFrontend && window.gutensuiteMapFrontend.restUrl,
+	].filter(Boolean);
+
+	const hasQueryShape = bases.some((base) => base.includes('?'));
+	bases.push(
+		hasQueryShape
+			? window.location.origin + '/wp-json/gutensuite-map/v1/'
+			: window.location.origin + '/index.php?rest_route=/gutensuite-map/v1/'
+	);
+
+	return [...new Set(bases)];
+}
+
+/** base may carry a query string (plain permalinks), so params join with "&". */
+function joinParams(base, path, qs) {
+	if (!qs) {
+		return base + path;
+	}
+	return `${base}${path}${base.includes('?') ? '&' : '?'}${qs}`;
+}
+
+async function fetchRender(bases, mapId, qs) {
+	let lastUrl = '';
+	let lastStatus = 0;
+	let lastBody = '';
+
+	for (const base of bases) {
+		const url = joinParams(base, `maps/${mapId}/render`, qs);
+		let res;
+		try {
+			res = await fetch(url, { headers: { Accept: 'application/json' } });
+		} catch (err) {
+			lastUrl = url;
+			continue;
+		}
+
+		const isJson = (res.headers.get('content-type') || '').includes('application/json');
+		if (!res.ok || !isJson) {
+			lastUrl = url;
+			lastStatus = res.status;
+			lastBody = (await res.text()).slice(0, 200);
+			continue;
+		}
+
+		return res.json();
+	}
+
+	throw new Error(
+		`Render request failed: ${lastStatus || 'network error'} ${lastUrl}` +
+			(lastBody ? ` — ${lastBody}` : '')
+	);
 }
 
 async function hydrate(shell) {
@@ -43,24 +98,11 @@ async function hydrate(shell) {
 		}
 	});
 
-	// REST_BASE may itself carry a query string (plain permalinks:
-	// index.php?rest_route=...), so params must be joined with "&", not "?".
-	const qs = params.toString();
-	const url = `${REST_BASE}maps/${mapId}/render`;
-	
-	const res = await fetch(qs ? `${url}${REST_BASE.includes('?') ? '&' : '?'}${qs}` : url, {
-		headers: { Accept: 'application/json' },
-	});
-	if (!res.ok) {
-		throw new Error(`Render request failed: ${res.status}`);
-	}
-
-	mountInstance(shell, await res.json());
+	const config = await fetchRender(restBaseCandidates(shell), mapId, params.toString());
+	mountInstance(shell, config);
 }
 
 function mountInstance(shell, config) {
-	console.log(config);
-	
 	const layout = config.layout || {};
 	const mode = layout.mode || 'split';
 	const markers = config.markers || [];

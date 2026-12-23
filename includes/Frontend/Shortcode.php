@@ -46,6 +46,10 @@ class Shortcode
 
         $data = [
             'data-gutensuite-map-id' => $id,
+            // Server-anchored REST base (handles plain permalinks:
+            // index.php?rest_route=...). The JS fetch resolver prefers this
+            // over the localized object or any hardcoded fallback.
+            'data-rest-base' => esc_url_raw(rest_url(GUTENSUITE_MAP_REST_NAMESPACE . '/')),
         ];
 
         if ($atts['mode'] !== '') {

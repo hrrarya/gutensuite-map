@@ -38,11 +38,13 @@ class AssetManager
         );
 
         // Engine: adapter + OSM Leaflet driver (Leaflet JS bundled inside).
+        // filemtime() cache-busts rebuilt bundles (constant never bumps).
+        $scriptVersion = @filemtime(GUTENSUITE_MAP_ASSETS_DIR_PATH . 'js/gutensuite-map.frontend.min.js') ?: GUTENSUITE_MAP_VERSION;
         wp_register_script(
             self::FRONTEND_HANDLE,
             GUTENSUITE_MAP_ASSETS_URI . 'js/gutensuite-map.frontend.min.js',
             [],
-            GUTENSUITE_MAP_VERSION,
+            $scriptVersion,
             true
         );
     }
