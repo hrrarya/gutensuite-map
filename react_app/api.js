@@ -4,8 +4,16 @@
 
 const CFG = window.gutensuiteMapAdmin || { restUrl: "/wp-json/gutensuite-map/v1/", restNonce: "" };
 
-async function request(path, options = {}) {
-	const res = await fetch(CFG.restUrl + path, {
+/** restUrl may itself carry a query string (plain permalinks: index.php?rest_route=...),
+ * so extra params must be joined with "&", not "?". */
+function buildUrl(path, params = {}) {
+	const qs = new URLSearchParams(params).toString();
+	if (!qs) return CFG.restUrl + path;
+	return `${CFG.restUrl}${path}${CFG.restUrl.includes("?") ? "&" : "?"}${qs}`;
+}
+
+async function request(path, { params, ...options } = {}) {
+	const res = await fetch(buildUrl(path, params), {
 		...options,
 		headers: {
 			"Content-Type": "application/json",
@@ -24,7 +32,7 @@ async function request(path, options = {}) {
 }
 
 export const api = {
-	listMaps: () => request("maps?status=all").then((d) => d.maps || []),
+	listMaps: () => request("maps", { params: { status: "all" } }).then((d) => d.maps || []),
 	getMap: (id) => request(`maps/${id}`).then((d) => d.map),
 	createMap: (title) => request("maps", { method: "POST", body: JSON.stringify({ title }) }).then((d) => d.map),
 	updateMap: (id, payload) => request(`maps/${id}`, { method: "PUT", body: JSON.stringify(payload) }).then((d) => d.map),

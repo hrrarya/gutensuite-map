@@ -43,7 +43,12 @@ async function hydrate(shell) {
 		}
 	});
 
-	const res = await fetch(`${REST_BASE}maps/${mapId}/render?${params.toString()}`, {
+	// REST_BASE may itself carry a query string (plain permalinks:
+	// index.php?rest_route=...), so params must be joined with "&", not "?".
+	const qs = params.toString();
+	const url = `${REST_BASE}maps/${mapId}/render`;
+	
+	const res = await fetch(qs ? `${url}${REST_BASE.includes('?') ? '&' : '?'}${qs}` : url, {
 		headers: { Accept: 'application/json' },
 	});
 	if (!res.ok) {
@@ -54,6 +59,8 @@ async function hydrate(shell) {
 }
 
 function mountInstance(shell, config) {
+	console.log(config);
+	
 	const layout = config.layout || {};
 	const mode = layout.mode || 'split';
 	const markers = config.markers || [];
