@@ -57,7 +57,7 @@
 
 .gutensuite-map-shell { container-type: inline-size; border: 1px solid rgba(0, 0, 0, 0.1); }
 .gutensuite-map-shell:fullscreen { height: 100%; border-radius: 0; }
-.gutensuite-map-shell .gsm-side { flex-basis: 340px; overflow: hidden; }
+.gutensuite-map-shell .gsm-side { flex: 0 0 min(340px, 44%); overflow: hidden; }
 .gsm-filter-panel { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; border-bottom: 1px solid rgba(0, 0, 0, 0.08); }
 .gutensuite-map-shell .gsm-search { flex: 1 1 160px; min-width: 0; min-height: 36px; padding: 0 10px; border: 1px solid rgba(0, 0, 0, 0.18); border-radius: 8px; font: inherit; }
 .gsm-chips { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
@@ -186,7 +186,7 @@
 
 /* Narrow container (phones, sidebars): controls, map, list.
  * The doubled class outranks the layout and panel-side rules. */
-@container (max-width: 640px) {
+@container (max-width: 520px) {
 	.gutensuite-map-shell.gutensuite-map-shell .gsm-inner { flex-direction: column; height: auto; }
 	.gutensuite-map-shell.gutensuite-map-shell .gsm-side { display: contents; }
 	.gutensuite-map-shell .gsm-filter-panel { order: 1; }

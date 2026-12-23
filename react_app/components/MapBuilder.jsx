@@ -55,6 +55,7 @@ export default function MapBuilder({ mapId, onBack }) {
 		try {
 			const m = await api.updateMap(mapId, formToPayload(form, map));
 			setMap(m);
+			setForm(initForm(m));
 			setNotice("Settings saved.");
 			setError("");
 			setTimeout(() => setNotice(""), 2500);
@@ -123,7 +124,7 @@ export default function MapBuilder({ mapId, onBack }) {
 
 	const selected = markers.find((m) => m.id === selectedId) || null;
 
-	const dirty = JSON.stringify(form) !== JSON.stringify(initForm(map));
+	const dirty = JSON.stringify(formToPayload(form, map)) !== JSON.stringify(formToPayload(initForm(map), map));
 	const leave = () => {
 		if (!dirty || window.confirm("Discard unsaved map settings?")) onBack();
 	};
@@ -211,8 +212,6 @@ export default function MapBuilder({ mapId, onBack }) {
 				<div className="gsm-form-grid" style={{ marginTop: 14 }}>
 					<Check label="Zoom controls" checked={form.zoomControl} onChange={(v) => set("zoomControl", v)} />
 					<Check label="Fullscreen button" checked={form.fullscreen} onChange={(v) => set("fullscreen", v)} />
-					<Check label="Search (v1.1)" checked={form.search} onChange={(v) => set("search", v)} />
-					<Check label="Clustering (v1.1)" checked={form.clustering} onChange={(v) => set("clustering", v)} />
 					<Check label="Fit bounds to markers" checked={form.fitBounds} onChange={(v) => set("fitBounds", v)} />
 				</div>
 						</>

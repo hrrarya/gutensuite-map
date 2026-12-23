@@ -54,6 +54,26 @@ export default function MarkerCanvas({ map, form, markers, selectedId, onAdd, on
 		return () => instance.removeLayer(layer);
 	}, [tileStyle, form.customTileUrl]);
 
+	// Follow the starting view and zoom settings.
+	useEffect(() => {
+		const instance = mapRef.current;
+		const lat = parseFloat(form.centerLat);
+		const lng = parseFloat(form.centerLng);
+		if (!instance || Number.isNaN(lat) || Number.isNaN(lng)) return;
+		const min = Number(form.minZoom) || 2;
+		const max = Number(form.maxZoom) || 19;
+		instance.setMinZoom(min);
+		instance.setMaxZoom(max);
+		instance.setView([lat, lng], Math.min(max, Math.max(min, Number(form.zoom) || 13)));
+	}, [form.centerLat, form.centerLng, form.zoom, form.minZoom, form.maxZoom]);
+
+	useEffect(() => {
+		const control = mapRef.current?.zoomControl;
+		if (!control) return;
+		if (form.zoomControl) control.addTo(mapRef.current);
+		else control.remove();
+	}, [form.zoomControl]);
+
 	// Sync markers.
 	useEffect(() => {
 		const instance = mapRef.current;

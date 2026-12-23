@@ -130,8 +130,9 @@ function mountInstance(shell, config) {
 	// Theme tokens as CSS custom properties.
 	const tokens = layout.theme_tokens || {};
 	Object.entries(tokens).forEach(([k, v]) => shell.style.setProperty(k, v));
-	if (shell.dataset.height) {
-		shell.style.setProperty('--gsm-height', shell.dataset.height);
+	// The shortcode's height arrives as an inline style and wins over the map setting.
+	if (!shell.style.getPropertyValue('--gsm-height') && layout.height) {
+		shell.style.setProperty('--gsm-height', layout.height);
 	}
 
 	shell.innerHTML = '';

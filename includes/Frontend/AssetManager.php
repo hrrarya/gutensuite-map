@@ -34,7 +34,7 @@ class AssetManager
             self::FRONTEND_HANDLE,
             GUTENSUITE_MAP_ASSETS_URI . 'css/frontend.css',
             [self::LEAFLET_HANDLE],
-            GUTENSUITE_MAP_VERSION
+            @filemtime(GUTENSUITE_MAP_ASSETS_DIR_PATH . 'css/frontend.css') ?: GUTENSUITE_MAP_VERSION
         );
 
         // Engine: adapter + OSM Leaflet driver (Leaflet JS bundled inside).
