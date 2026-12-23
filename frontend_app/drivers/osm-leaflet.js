@@ -6,6 +6,7 @@
 
 import L from 'leaflet';
 import { renderPinSvg } from '../pin-renderer.js';
+import { directionsUrl } from '../list-view.js';
 
 export function createOsmLeafletDriver() {
 	let map = null;
@@ -41,6 +42,9 @@ export function createOsmLeafletDriver() {
 				addFullscreenButton(el);
 			}
 
+			new ResizeObserver(() => map && map.invalidateSize()).observe(el);
+
+			api.ctx = ctx;
 			markerLayers = {};
 			api.renderMarkers(cfg.markers || []);
 
@@ -75,6 +79,7 @@ export function createOsmLeafletDriver() {
 				});
 
 				layer.bindPopup(popupHtml(marker), { maxWidth: 300, className: 'gsm-popup' });
+				layer.on('popupopen', () => api.ctx && api.ctx.onSelect && api.ctx.onSelect(marker.id));
 				layer.addTo(map);
 				markerLayers[marker.id] = layer;
 			});
@@ -155,8 +160,9 @@ export function createOsmLeafletDriver() {
 		if (popup.image_url) {
 			parts.push(`<img class="gsm-popup-img" src="${esc(popup.image_url)}" alt="" loading="lazy"/>`);
 		}
-		if (popup.title) {
-			parts.push(`<h4 class="gsm-popup-title">${esc(popup.title)}</h4>`);
+		parts.push(`<h4 class="gsm-popup-title">${esc(popup.title || marker.title || '')}</h4>`);
+		if (marker.address) {
+			parts.push(`<p class="gsm-popup-address">${esc(marker.address)}</p>`);
 		}
 		if (popup.body) {
 			parts.push(`<div class="gsm-popup-body">${popup.body}</div>`);
@@ -164,6 +170,7 @@ export function createOsmLeafletDriver() {
 		if (popup.cta_label && popup.cta_url) {
 			parts.push(`<a class="gsm-popup-cta" href="${esc(popup.cta_url)}" target="_blank" rel="noopener noreferrer">${esc(popup.cta_label)}</a>`);
 		}
+		parts.push(`<a class="gsm-popup-cta" href="${directionsUrl(marker)}" target="_blank" rel="noopener noreferrer">Get directions</a>`);
 		return parts.join('');
 	}
 
@@ -172,12 +179,13 @@ export function createOsmLeafletDriver() {
 		btn.type = 'button';
 		btn.className = 'gsm-fullscreen-btn';
 		btn.setAttribute('aria-label', 'Toggle fullscreen');
-		btn.innerHTML = '\u26F6;';
+		btn.textContent = 'Full screen';
 		btn.addEventListener('click', () => {
-			if (document.fullscreenElement === el) {
+			const shell = el.closest('.gutensuite-map-shell');
+			if (document.fullscreenElement === shell) {
 				document.exitFullscreen();
-			} else if (el.requestFullscreen) {
-				el.requestFullscreen();
+			} else if (shell.requestFullscreen) {
+				shell.requestFullscreen();
 			}
 		});
 		el.appendChild(btn);

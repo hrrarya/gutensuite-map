@@ -1,83 +1,67 @@
-/**
- * Location card list. Synced with the shared filter state;
- * clicking a card focuses the marker on the map (when mounted).
- */
+/** Location list. Cards are buttons, so they work with a keyboard. */
 
 import { renderPinDataUrl } from './pin-renderer.js';
+import { el } from './filter-panel.js';
 
-export function createListView(container, { markers, terms, onCardClick }) {
-	const categoryById = {};
-	terms.forEach((t) => {
-		if (t.type === 'category') {
-			categoryById[t.id] = t;
-		}
-	});
+export const directionsUrl = (m) => `https://www.openstreetmap.org/directions?to=${m.lat}%2C${m.lng}`;
 
-	const root = document.createElement('div');
-	root.className = 'gsm-list';
+export function createListView(container, { terms, onCardClick, showLinks }) {
+	const names = {};
+	terms.forEach((t) => t.type === 'category' && (names[t.id] = t.name));
+	const root = el('div', 'gsm-list');
 	container.appendChild(root);
+	let selected = null;
 
-	function render(visible) {
-		root.innerHTML = '';
-
-		if (!visible.length) {
-			const empty = document.createElement('p');
-			empty.className = 'gsm-list-empty';
-			empty.textContent = 'No locations match the current filters.';
-			root.appendChild(empty);
-			return;
-		}
-
-		visible.forEach((marker) => {
-			const card = document.createElement('article');
-			card.className = 'gsm-card';
-			card.dataset.markerId = marker.id;
-
-			const img = document.createElement('img');
-			img.className = 'gsm-card-pin';
-			img.src = renderPinDataUrl(marker.pin || {});
-			img.alt = '';
-			card.appendChild(img);
-
-			const body = document.createElement('div');
-			body.className = 'gsm-card-body';
-
-			const h = document.createElement('h4');
-			h.className = 'gsm-card-title';
-			h.textContent = marker.title || 'Untitled';
-			body.appendChild(h);
-
-			if (marker.popup && marker.popup.body) {
-				const p = document.createElement('p');
-				p.className = 'gsm-card-text';
-			p.textContent = String(marker.popup.body).replace(/<[^>]*>/g, '').slice(0, 140);
-				body.appendChild(p);
-			}
-
-			const cats = (marker.category_ids || []).map((id) => categoryById[id]).filter(Boolean);
-			if (cats.length) {
-				const chips = document.createElement('div');
-				chips.className = 'gsm-card-chips';
-				cats.forEach((c) => {
-					const s = document.createElement('span');
-					s.className = 'gsm-card-chip';
-					s.textContent = c.name;
-					chips.appendChild(s);
-				});
-				body.appendChild(chips);
-			}
-
-			card.appendChild(body);
-
-			card.addEventListener('click', () => {
-				if (onCardClick) {
-					onCardClick(marker.id);
-				}
-			});
-
-			root.appendChild(card);
-		});
+	function mark() {
+		root.querySelectorAll('.gsm-card').forEach((c) => c.classList.toggle('is-selected', c.dataset.markerId === selected));
 	}
 
-	return { element: root, render };
+	function render(visible, distances) {
+		root.innerHTML = '';
+		if (!visible.length) {
+			root.appendChild(el('p', 'gsm-list-empty', 'No locations match. Try another search or choose All.'));
+			return;
+		}
+		visible.forEach((m) => {
+			const card = el('article', 'gsm-card');
+			card.dataset.markerId = m.id;
+			const main = el('button', 'gsm-card-main');
+			main.type = 'button';
+			const img = el('img', 'gsm-card-pin');
+			img.src = renderPinDataUrl(m.pin || {});
+			img.alt = '';
+			const body = el('span', 'gsm-card-body');
+			body.appendChild(el('strong', 'gsm-card-title', m.title || 'Untitled'));
+			const text = m.address || String((m.popup && m.popup.body) || '').replace(/<[^>]*>/g, '').slice(0, 140);
+			if (text) body.appendChild(el('span', 'gsm-card-text', text));
+			const meta = (m.category_ids || []).map((id) => names[id]).filter(Boolean);
+			if (distances) meta.push(`${distances[m.id].toFixed(1)} km`);
+			meta.forEach((x) => body.appendChild(el('span', 'gsm-card-chip', x)));
+			main.append(img, body);
+			main.addEventListener('click', () => {
+				select(m.id);
+				onCardClick(m.id);
+			});
+			card.appendChild(main);
+			if (showLinks) {
+				const link = el('a', 'gsm-card-link', 'Get directions');
+				link.href = directionsUrl(m);
+				link.target = '_blank';
+				link.rel = 'noopener noreferrer';
+				card.appendChild(link);
+			}
+			root.appendChild(card);
+		});
+		mark();
+	}
+
+	function select(id) {
+		selected = id;
+		mark();
+		const card = root.querySelector('.gsm-card.is-selected');
+		// Scroll the list only, never the whole page.
+		if (card) root.parentNode.scrollTop = card.offsetTop - root.parentNode.offsetTop;
+	}
+
+	return { render, select };
 }

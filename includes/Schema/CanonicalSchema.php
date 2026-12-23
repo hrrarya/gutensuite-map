@@ -160,6 +160,7 @@ class CanonicalSchema
         return [
             'id' => isset($marker['id']) && $marker['id'] !== '' ? (string) $marker['id'] : uniqid('m_'),
             'title' => isset($marker['title']) ? sanitize_text_field((string) $marker['title']) : '',
+            'address' => isset($marker['address']) ? sanitize_text_field((string) $marker['address']) : '',
             'lat' => $lat,
             'lng' => $lng,
             'category_ids' => array_values(array_filter(array_map('intval', (array) ($marker['category_ids'] ?? [])))),

@@ -9,13 +9,14 @@
 
 import { registerDriver, getDriver } from './adapter.js';
 import { createOsmLeafletDriver } from './drivers/osm-leaflet.js';
-import { createFilterPanel } from './filter-panel.js';
+import { createFilterPanel, el } from './filter-panel.js';
 import { createListView } from './list-view.js';
 
 registerDriver('osm_leaflet', createOsmLeafletDriver);
 
 function init() {
 	document.querySelectorAll('.gutensuite-map-shell').forEach((shell) => {
+		shell.innerHTML = '<div class="gsm-loading" role="status">Loading map…</div>';
 		hydrate(shell).catch((err) => {
 			shell.innerHTML = '<div class="gsm-error">Map could not be loaded.</div>';
 			if (window.console) {
@@ -133,85 +134,74 @@ function mountInstance(shell, config) {
 		shell.style.setProperty('--gsm-height', shell.dataset.height);
 	}
 
+	shell.innerHTML = '';
 	shell.classList.add(`gsm-mode-${mode}`, `gsm-panel-${layout.filter_panel || 'left'}`);
 
 	let driver = null;
 	let listView = null;
 	let predicate = () => true;
+	let distances = null;
 
-	const filtersEnabled = shell.dataset.filters !== 'false';
-	const needsMap = mode !== 'list';
-	const needsList = mode !== 'map';
-	const hasTerms = terms.length > 0;
-
-	const inner = document.createElement('div');
-	inner.className = 'gsm-inner';
-
-	let mapEl = null;
-	if (needsMap) {
-		mapEl = document.createElement('div');
-		mapEl.className = 'gsm-canvas';
-		inner.appendChild(mapEl);
-	}
-
-	let sideEl = null;
-	if (needsList || (filtersEnabled && hasTerms)) {
-		sideEl = document.createElement('aside');
-		sideEl.className = 'gsm-side';
-		inner.appendChild(sideEl);
-	}
-
+	const inner = el('div', 'gsm-inner');
+	const side = el('aside', 'gsm-side');
+	const mapEl = mode !== 'list' ? el('div', 'gsm-canvas') : null;
+	inner.appendChild(side);
+	if (mapEl) inner.appendChild(mapEl);
 	shell.appendChild(inner);
 
 	const applyFilters = () => {
 		const visible = visibleMarkers.filter(predicate);
-		if (driver) {
-			driver.applyFilter((id) => {
-				const m = visibleMarkers.find((mk) => mk.id === id);
-				return m ? predicate(m) : false;
-			});
-		}
-		if (listView) {
-			listView.render(visible);
-		}
+		if (distances) visible.sort((a, b) => distances[a.id] - distances[b.id]);
+		const ids = new Set(visible.map((m) => m.id));
+		if (driver) driver.applyFilter((id) => ids.has(id));
+		if (listView) listView.render(visible, distances);
 	};
 
-	if (needsMap) {
-		const factory = getDriver(config.provider);
-		if (!factory) {
-			throw new Error(`Unknown provider: ${config.provider}`);
-		}
-		driver = factory();
-		driver.mount(mapEl, config, {});
-	}
-
-	if (filtersEnabled && hasTerms && sideEl) {
-		createFilterPanel(sideEl, {
+	if (shell.dataset.filters !== 'false') {
+		createFilterPanel(side, {
 			markers: visibleMarkers,
 			terms,
 			onChange: (pred) => {
 				predicate = pred;
 				applyFilters();
 			},
-		});
-	}
-
-	if (needsList && sideEl) {
-		const listContainer = document.createElement('div');
-		listContainer.className = 'gsm-list-wrap';
-		sideEl.appendChild(listContainer);
-		listView = createListView(listContainer, {
-			markers: visibleMarkers,
-			terms,
-			onCardClick: (id) => {
-				if (driver && driver.flyTo) {
-					driver.flyTo(id);
-				}
+			onLocate: (from) => {
+				distances = {};
+				visibleMarkers.forEach((m) => (distances[m.id] = kilometres(from, m)));
+				applyFilters();
 			},
 		});
 	}
 
+	if (mode !== 'map') {
+		const wrap = el('div', 'gsm-list-wrap');
+		side.appendChild(wrap);
+		listView = createListView(wrap, {
+			terms,
+			showLinks: mode === 'list',
+			onCardClick: (id) => driver && driver.flyTo(id),
+		});
+	}
+
+	if (mapEl) {
+		const factory = getDriver(config.provider);
+		if (!factory) throw new Error(`Unknown provider: ${config.provider}`);
+		driver = factory();
+		driver.mount(mapEl, { ...config, markers: visibleMarkers }, {
+			onSelect: (id) => listView && listView.select(id),
+		});
+	}
+
 	applyFilters();
+}
+
+/** Great-circle distance between two {lat, lng} points. */
+function kilometres(a, b) {
+	const rad = Math.PI / 180;
+	const h =
+		Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 +
+		Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2;
+	return 12742 * Math.asin(Math.sqrt(h));
 }
 
 if (document.readyState === 'loading') {

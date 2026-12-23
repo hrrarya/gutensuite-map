@@ -44,6 +44,7 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 		try {
 			const updated = await api.updateMarker(numericId(form.id), {
 				title: form.title,
+				address: form.address || "",
 				lat: form.lat,
 				lng: form.lng,
 				category_ids: form.category_ids || [],
@@ -82,6 +83,10 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 				<label>Title</label>
 				<input type="text" value={form.title || ""} onChange={(e) => set("title", e.target.value)} />
 			</div>
+				<div className="gsm-field">
+					<label>Address</label>
+					<input type="text" value={form.address || ""} onChange={(e) => set("address", e.target.value)} />
+				</div>
 				<div className="gsm-field">
 				<label>Lat</label>
 				<input type="number" step="0.0001" value={form.lat} onChange={(e) => set("lat", Number(e.target.value))} />

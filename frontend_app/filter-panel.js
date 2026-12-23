@@ -1,113 +1,85 @@
-/**
- * Filter panel: category checkboxes + tag toggles + reset.
- * Emits predicate functions the engine applies to markers.
- */
+/** Search, "Near me" and filter chips. Emits a marker predicate. */
 
-export function createFilterPanel(container, { markers, terms, onChange }) {
-	const state = { categories: new Set(), tags: new Set() };
+export function el(tag, className, text) {
+	const node = document.createElement(tag);
+	if (className) node.className = className;
+	if (text) node.textContent = text;
+	return node;
+}
 
-	const categories = terms.filter((t) => t.type === 'category');
-	const tagSlugs = new Set();
-	markers.forEach((m) => (m.tags || []).forEach((t) => tagSlugs.add(t)));
-	const tagTerms = terms.filter((t) => t.type === 'tag' && tagSlugs.has(t.slug));
+export function createFilterPanel(container, { markers, terms, onChange, onLocate }) {
+	const state = { query: '', categories: new Set(), tags: new Set() };
+	const names = {};
+	terms.forEach((t) => t.type === 'category' && (names[t.id] = t.name));
+	const usedIds = new Set(markers.flatMap((m) => m.category_ids || []));
+	const usedTags = new Set(markers.flatMap((m) => m.tags || []));
 
-	const root = document.createElement('div');
-	root.className = 'gsm-filter-panel';
-
-	const title = document.createElement('h3');
-	title.className = 'gsm-filter-title';
-	title.textContent = 'Filters';
-	root.appendChild(title);
-
-	if (categories.length) {
-		root.appendChild(groupEl('Categories', categories.map((t) => checkboxItem(t.name, `cat-${t.id}`, (checked) => {
-			checked ? state.categories.add(t.id) : state.categories.delete(t.id);
-			broadcast();
-		}))));
-	}
-
-	if (tagTerms.length) {
-		root.appendChild(groupEl('Tags', tagTerms.map((t) => chipItem(t.name, () => {
-			state.tags.has(t.slug) ? state.tags.delete(t.slug) : state.tags.add(t.slug);
-			broadcast();
-		}))));
-	}
-
-	const reset = document.createElement('button');
-	reset.type = 'button';
-	reset.className = 'gsm-reset-btn';
-	reset.textContent = 'Reset Filters';
-	reset.addEventListener('click', () => {
-		state.categories.clear();
-		state.tags.clear();
-		root.querySelectorAll('input[type=checkbox]').forEach((i) => (i.checked = false));
-		root.querySelectorAll('.gsm-chip.is-active').forEach((c) => c.classList.remove('is-active'));
+	const root = el('div', 'gsm-filter-panel');
+	const search = el('input', 'gsm-search');
+	search.type = 'search';
+	search.placeholder = 'Search locations';
+	search.setAttribute('aria-label', 'Search locations');
+	search.addEventListener('input', () => {
+		state.query = search.value.trim().toLowerCase();
 		broadcast();
 	});
-	root.appendChild(reset);
 
+	const near = el('button', 'gsm-chip gsm-near', 'Near me');
+	near.type = 'button';
+	near.addEventListener('click', () => {
+		const fail = () => (near.textContent = 'Location unavailable');
+		if (!navigator.geolocation) return fail();
+		navigator.geolocation.getCurrentPosition((p) => onLocate({ lat: p.coords.latitude, lng: p.coords.longitude }), fail);
+	});
+
+	const chips = el('div', 'gsm-chips');
+	const all = chip(`All ${markers.length}`, () => {
+		state.categories.clear();
+		state.tags.clear();
+	});
+	terms.forEach((t) => {
+		if (t.type === 'category' && usedIds.has(t.id)) chip(t.name, () => toggle(state.categories, t.id), () => state.categories.has(t.id));
+		if (t.type === 'tag' && usedTags.has(t.slug)) chip(t.name, () => toggle(state.tags, t.slug), () => state.tags.has(t.slug));
+	});
+	const refresh = [];
+	root.append(search, near, chips);
 	container.appendChild(root);
+	sync();
+
+	function toggle(set, value) {
+		set.has(value) ? set.delete(value) : set.add(value);
+	}
+
+	function chip(label, action, isOn) {
+		const b = el('button', 'gsm-chip', label);
+		b.type = 'button';
+		b.isOn = isOn || (() => !state.categories.size && !state.tags.size);
+		b.addEventListener('click', () => {
+			action();
+			sync();
+			broadcast();
+		});
+		chips.appendChild(b);
+		return b;
+	}
+
+	function sync() {
+		[...chips.children].forEach((b) => {
+			b.classList.toggle('is-active', b.isOn());
+			b.setAttribute('aria-pressed', String(b.isOn()));
+		});
+	}
 
 	function broadcast() {
-		if (onChange) {
-			onChange(buildPredicate());
-		}
-	}
-
-	function buildPredicate() {
-		return (marker) => {
-			if (state.categories.size) {
-				const ids = marker.category_ids || [];
-				if (![...state.categories].some((id) => ids.includes(id))) {
-					return false;
-				}
-			}
-			if (state.tags.size) {
-				const tags = marker.tags || [];
-				if (![...state.tags].some((t) => tags.includes(t))) {
-					return false;
-				}
-			}
-			return true;
-		};
-	}
-
-	function groupEl(label, children) {
-		const group = document.createElement('div');
-		group.className = 'gsm-filter-group';
-		const h = document.createElement('h4');
-		h.textContent = label;
-		group.appendChild(h);
-		children.forEach((c) => group.appendChild(c));
-		return group;
-	}
-
-	function checkboxItem(label, id, onToggle) {
-		const lab = document.createElement('label');
-		lab.className = 'gsm-check';
-		lab.htmlFor = id;
-		const input = document.createElement('input');
-		input.type = 'checkbox';
-		input.id = id;
-		input.addEventListener('change', (e) => onToggle(e.target.checked));
-		const span = document.createElement('span');
-		span.textContent = label;
-		lab.appendChild(input);
-		lab.appendChild(span);
-		return lab;
-	}
-
-	function chipItem(label, onToggle) {
-		const chip = document.createElement('button');
-		chip.type = 'button';
-		chip.className = 'gsm-chip';
-		chip.textContent = label;
-		chip.addEventListener('click', () => {
-			chip.classList.toggle('is-active');
-			onToggle();
+		onChange((m) => {
+			const text = [m.title, m.address, m.popup && m.popup.title, m.popup && m.popup.body, ...(m.category_ids || []).map((id) => names[id])]
+				.join(' ')
+				.toLowerCase();
+			return (
+				text.includes(state.query) &&
+				(!state.categories.size || (m.category_ids || []).some((id) => state.categories.has(id))) &&
+				(!state.tags.size || (m.tags || []).some((t) => state.tags.has(t)))
+			);
 		});
-		return chip;
 	}
-
-	return { element: root, predicate: buildPredicate };
 }
