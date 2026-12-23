@@ -6,5 +6,5 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
-    'ReplaceLinks\\' => array($baseDir . '/includes'),
+    'GutenSuiteMap\\' => array($baseDir . '/includes'),
 );

@@ -7,14 +7,14 @@ namespace Composer\Autoload;
 class ComposerStaticInit4c56208d0f9e4131f19c40fb9bd17e05
 {
     public static $prefixLengthsPsr4 = array (
-        'R' => 
+        'G' =>
         array (
-            'ReplaceLinks\\' => 13,
+            'GutenSuiteMap\\' => 14,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'ReplaceLinks\\' => 
+        'GutenSuiteMap\\' =>
         array (
             0 => __DIR__ . '/../..' . '/includes',
         ),
