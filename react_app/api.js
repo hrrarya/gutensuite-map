@@ -45,6 +45,7 @@ export const api = {
 
 	listTerms: () => request("terms").then((d) => d.terms || []),
 	createTerm: (payload) => request("terms", { method: "POST", body: JSON.stringify(payload) }).then((d) => d.term),
+	updateTerm: (id, payload) => request(`terms/${id}`, { method: "PUT", body: JSON.stringify(payload) }).then((d) => d.term),
 	deleteTerm: (id) => request(`terms/${id}`, { method: "DELETE" }),
 };
 

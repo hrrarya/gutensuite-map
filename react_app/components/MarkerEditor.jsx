@@ -63,7 +63,13 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 
 	const toggleCategory = (id) => {
 		const ids = form.category_ids || [];
-		set("category_ids", ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
+		const adding = !ids.includes(id);
+		const pin = adding && terms.find((t) => t.id === id)?.default_pin;
+		setForm((f) => ({
+			...f,
+			category_ids: adding ? [...ids, id] : ids.filter((x) => x !== id),
+			pin: pin ? { ...f.pin, ...pin } : f.pin,
+		}));
 	};
 
 	return (

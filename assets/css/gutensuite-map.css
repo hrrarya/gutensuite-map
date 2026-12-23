@@ -371,3 +371,15 @@ button.gsm-marker-row-title { border: 0; background: transparent; text-align: le
 	.gsm-col.is-left, .gsm-col.is-right { flex: none; }
 	.gsm-builder-main { flex: 0 0 360px; }
 }
+
+/* Categories & tags */
+.gsm-terms { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.gsm-terms .gsm-field { margin-bottom: 10px; }
+.gsm-term { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px; border: 0; border-bottom: 1px solid #f0f0f1; background: transparent; text-align: left; cursor: pointer; }
+.gsm-term span { margin-left: auto; color: #646970; }
+.gsm-term:hover, .gsm-term.is-selected { background: #e3f1ed; }
+.gsm-actions { margin-top: 16px; }
+
+@media (max-width: 960px) {
+	.gsm-terms { grid-template-columns: 1fr; }
+}
