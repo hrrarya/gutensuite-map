@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { MapPin, Plus, Save, Trash2, X } from "lucide-react";
+import { useConfirm } from "./Dialog.jsx";
 import { api } from "../api.js";
 import PinBuilder from "./PinBuilder.jsx";
 
@@ -14,6 +16,7 @@ export default function CategoryManager() {
 	const [edit, setEdit] = useState(null);
 	const [notice, setNotice] = useState("");
 	const [error, setError] = useState("");
+	const [confirm, confirmDialog] = useConfirm();
 
 	const load = useCallback(() => {
 		api.listTerms().then(setTerms).catch((e) => setError(e.message));
@@ -54,8 +57,13 @@ export default function CategoryManager() {
 		});
 	};
 
-	const remove = () => {
-		if (!window.confirm(`Delete "${edit.name}"? Markers keep their data; only the link is removed.`)) return;
+	const remove = async () => {
+		const yes = await confirm({
+			title: `Delete ${edit.type}?`,
+			message: `"${edit.name}" will be removed. Markers keep their data.`,
+			action: "Delete",
+		});
+		if (!yes) return;
 		run(async () => {
 			await api.deleteTerm(edit.id);
 			setEdit(null);
@@ -77,7 +85,7 @@ export default function CategoryManager() {
 							<option value="category">Category</option>
 							<option value="tag">Tag</option>
 						</select>
-						<button type="submit" className="gsm-btn is-primary">Add</button>
+						<button type="submit" className="gsm-btn is-primary"><Plus size={16} aria-hidden="true" />Add</button>
 					</form>
 
 					{GROUPS.map((g) => {
@@ -123,14 +131,14 @@ export default function CategoryManager() {
 							(edit.default_pin ? (
 								<>
 									<PinBuilder pin={edit.default_pin} onChange={(pin) => setEdit({ ...edit, default_pin: pin })} />
-									<button type="button" className="gsm-btn" onClick={() => setEdit({ ...edit, default_pin: null })}>Remove default pin</button>
+									<button type="button" className="gsm-btn" onClick={() => setEdit({ ...edit, default_pin: null })}><X size={16} aria-hidden="true" />Remove default pin</button>
 								</>
 							) : (
-								<button type="button" className="gsm-btn" onClick={() => setEdit({ ...edit, default_pin: { shape: "teardrop", fill: "#0f6b5c", stroke: "#ffffff" } })}>Add default pin</button>
+								<button type="button" className="gsm-btn" onClick={() => setEdit({ ...edit, default_pin: { shape: "teardrop", fill: "#0f6b5c", stroke: "#ffffff" } })}><MapPin size={16} aria-hidden="true" />Add default pin</button>
 							))}
 						<div className="gsm-inline gsm-actions">
-							<button type="submit" className="gsm-btn is-primary">Save {edit.type}</button>
-							<button type="button" className="gsm-btn is-destructive" onClick={remove}>Delete</button>
+							<button type="submit" className="gsm-btn is-primary"><Save size={16} aria-hidden="true" />Save {edit.type}</button>
+							<button type="button" className="gsm-btn is-destructive" onClick={remove}><Trash2 size={16} aria-hidden="true" />Delete</button>
 							{notice && <span role="status">{notice}</span>}
 						</div>
 					</form>
@@ -140,6 +148,7 @@ export default function CategoryManager() {
 					</div>
 				)}
 			</div>
+			{confirmDialog}
 		</div>
 	);
 }

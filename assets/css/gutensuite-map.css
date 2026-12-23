@@ -346,8 +346,15 @@
 .gsm-main { flex: 1; min-width: 0; padding: 24px; }
 .gsm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
 .gsm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
-.gsm-modal { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; background: rgba(15, 30, 26, .55); }
-.gsm-modal .gsm-panel { width: min(440px, 92vw); display: flex; flex-direction: column; gap: 12px; }
+/* Dialogs render outside #gutensuite-map-body, so they carry their own tokens. */
+.gsm-overlay { --gsm-admin-accent: #0f6b5c; --gsm-admin-border: #dcdcde; --gsm-admin-radius: 6px; position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; background: rgba(15, 30, 26, .55); }
+.gsm-dialog { width: min(440px, 92vw); max-height: 90vh; overflow-y: auto; padding: 20px; border-radius: 12px; background: #fff; box-sizing: border-box; }
+.gsm-dialog * { box-sizing: border-box; }
+.gsm-dialog h2 { margin: 0; font-size: 18px; }
+.gsm-dialog-actions { justify-content: flex-end; margin-top: 16px; }
+.gsm-rail button, .gsm-tabs button { display: inline-flex; align-items: center; gap: 8px; }
+.gsm-rail button { display: flex; }
+.gsm-btn svg { flex: none; }
 
 /* Full-screen builder */
 .gsm-screen { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; background: #fff; }
@@ -383,3 +390,4 @@ button.gsm-marker-row-title { border: 0; background: transparent; text-align: le
 @media (max-width: 960px) {
 	.gsm-terms { grid-template-columns: 1fr; }
 }
+.gsm-col .gsm-tabs button { padding: 8px 10px; white-space: nowrap; }

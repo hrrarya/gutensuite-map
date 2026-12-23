@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Map as MapIcon, Tags } from "lucide-react";
 import MapsList from "./components/MapsList.jsx";
 import MapBuilder from "./components/MapBuilder.jsx";
 import CategoryManager from "./components/CategoryManager.jsx";
@@ -12,8 +13,8 @@ export default function App() {
 			<aside className="gsm-rail">
 				<h1>GutenSuite Map</h1>
 				<nav>
-					{[["maps", "Maps"], ["categories", "Categories & tags"]].map(([id, label]) => (
-						<button key={id} type="button" className={view === id ? "is-active" : ""} onClick={() => setView(id)}>{label}</button>
+					{[["maps", "Maps", MapIcon], ["categories", "Categories & tags", Tags]].map(([id, label, Icon]) => (
+						<button key={id} type="button" className={view === id ? "is-active" : ""} onClick={() => setView(id)}><Icon size={17} aria-hidden="true" />{label}</button>
 					))}
 				</nav>
 			</aside>

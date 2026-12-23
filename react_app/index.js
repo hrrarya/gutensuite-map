@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom";
+import Modal from "react-modal";
 import App from "./App.jsx";
 import { createHooks } from "@wordpress/hooks";
 
@@ -9,5 +10,6 @@ document.addEventListener("DOMContentLoaded", function () {
 	if (!body) {
 		return;
 	}
+	Modal.setAppElement(body);
 	createRoot(body).render(<App />);
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Save, Trash2 } from "lucide-react";
 import { api, numericId } from "../api.js";
 import PinBuilder from "./PinBuilder.jsx";
 
@@ -154,11 +155,11 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 
 			<div className="gsm-inline" style={{ marginTop: 18 }}>
 				<button type="button" className="gsm-btn is-primary" disabled={busy} onClick={save}>
-					Save marker
+					<Save size={16} aria-hidden="true" />Save marker
 				</button>
 				{saved && <span role="status">Saved</span>}
 				<button type="button" className="gsm-btn is-destructive" onClick={() => onDelete(form.id)}>
-					Delete Marker
+					<Trash2 size={16} aria-hidden="true" />Delete marker
 				</button>
 			</div>
 		</div>

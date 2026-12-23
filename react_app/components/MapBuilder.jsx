@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, MapPin, Save, Settings } from "lucide-react";
+import { useConfirm } from "./Dialog.jsx";
 import { api } from "../api.js";
 import MarkerCanvas from "./MarkerCanvas.jsx";
 import MarkerEditor from "./MarkerEditor.jsx";
@@ -25,6 +27,7 @@ export default function MapBuilder({ mapId, onBack }) {
 	const [notice, setNotice] = useState("");
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [confirm, confirmDialog] = useConfirm();
 
 	// Working copy of the map-level config for the settings form.
 	const [form, setForm] = useState(null);
@@ -95,7 +98,7 @@ export default function MapBuilder({ mapId, onBack }) {
 		setMarkers((prev) => prev.map((m) => (m.id === marker.id ? marker : m)));
 
 	const removeMarker = async (markerId) => {
-		if (!window.confirm("Delete this marker?")) return;
+		if (!(await confirm({ title: "Delete marker?", message: "This cannot be undone.", action: "Delete marker" }))) return;
 		setBusy(true);
 		try {
 			await api.deleteMarker(String(markerId).replace(/^m_/, ""));
@@ -125,27 +128,27 @@ export default function MapBuilder({ mapId, onBack }) {
 	const selected = markers.find((m) => m.id === selectedId) || null;
 
 	const dirty = JSON.stringify(formToPayload(form, map)) !== JSON.stringify(formToPayload(initForm(map), map));
-	const leave = () => {
-		if (!dirty || window.confirm("Discard unsaved map settings?")) onBack();
+	const leave = async () => {
+		if (!dirty || (await confirm({ title: "Discard changes?", message: "Your map settings are not saved.", action: "Discard changes" }))) onBack();
 	};
 
 	return (
 		<div className="gsm-screen">
 			<div className="gsm-topbar">
-				<button type="button" className="gsm-btn" onClick={leave}>&larr; Maps</button>
+				<button type="button" className="gsm-btn" onClick={leave}><ArrowLeft size={16} aria-hidden="true" />Maps</button>
 				<strong>{map.title}</strong>
 				{dirty && <span className="gsm-dirty">Unsaved settings</span>}
 				{notice && <span role="status">{notice}</span>}
 				<code className="gsm-shortcode">[gutensuite-map id={map.id}]</code>
-				<button type="button" className="gsm-btn is-primary" disabled={busy || !dirty} onClick={saveSettings}>Save settings</button>
+				<button type="button" className="gsm-btn is-primary" disabled={busy || !dirty} onClick={saveSettings}><Save size={16} aria-hidden="true" />Save settings</button>
 			</div>
 			{error && <div className="gsm-notice is-error">{error}</div>}
 
 			<div className="gsm-builder">
 				<div className="gsm-col is-left">
 					<div className="gsm-tabs">
-						<button type="button" className={tab === "markers" ? "is-active" : ""} onClick={() => setTab("markers")}>Markers ({markers.length})</button>
-						<button type="button" className={tab === "settings" ? "is-active" : ""} onClick={() => setTab("settings")}>Settings</button>
+						<button type="button" className={tab === "markers" ? "is-active" : ""} onClick={() => setTab("markers")}><MapPin size={16} aria-hidden="true" />Markers ({markers.length})</button>
+						<button type="button" className={tab === "settings" ? "is-active" : ""} onClick={() => setTab("settings")}><Settings size={16} aria-hidden="true" />Settings</button>
 					</div>
 					{markers.length === 0 && <p className="gsm-empty">Click the map to add your first marker.</p>}
 					{markers.map((m) => (
@@ -222,6 +225,7 @@ export default function MapBuilder({ mapId, onBack }) {
 					)}
 				</div>
 			</div>
+			{confirmDialog}
 		</div>
 	);
 }
