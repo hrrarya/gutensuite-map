@@ -5,6 +5,8 @@ export default function MapsList({ onEdit }) {
 	const [maps, setMaps] = useState(null);
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [title, setTitle] = useState(null);
+	const [copied, setCopied] = useState(0);
 
 	const load = useCallback(() => {
 		api
@@ -18,18 +20,21 @@ export default function MapsList({ onEdit }) {
 
 	useEffect(load, [load]);
 
-	const addMap = async () => {
-		const title = window.prompt("Map title:");
-		if (!title) return;
+	const addMap = async (e) => {
+		e.preventDefault();
+		if (!title.trim()) return;
 		setBusy(true);
 		try {
-			const map = await api.createMap(title);
+			const map = await api.createMap(title.trim());
 			onEdit(map.id);
-		} catch (e) {
-			setError(e.message);
+		} catch (err) {
+			setError(err.message);
+			setBusy(false);
 		}
-		setBusy(false);
 	};
+
+	const copy = (id) =>
+		navigator.clipboard?.writeText(`[gutensuite-map id=${id}]`).then(() => setCopied(id));
 
 	const removeMap = async (id, title) => {
 		if (!window.confirm(`Delete "${title}" and all its markers? Data cannot be recovered.`)) return;
@@ -46,13 +51,9 @@ export default function MapsList({ onEdit }) {
 	return (
 		<div>
 			{error && <div className="gsm-notice is-error">{error}</div>}
-
-			<div className="gsm-panel">
-			<div className="gsm-inline" style={{ justifyContent: "space-between", marginBottom: 12 }}>
-				<h2 style={{ margin: 0 }}>All Maps</h2>
-				<button type="button" className="gsm-btn is-primary" disabled={busy} onClick={addMap}>
-					Add New Map
-				</button>
+			<div className="gsm-head">
+				<h2>Maps</h2>
+				<button type="button" className="gsm-btn is-primary" onClick={() => setTitle("")}>Add new map</button>
 			</div>
 
 			{maps === null ? (
@@ -60,48 +61,42 @@ export default function MapsList({ onEdit }) {
 			) : maps.length === 0 ? (
 				<p className="gsm-empty">No maps yet. Create your first map.</p>
 			) : (
-				<table className="gsm-table">
-					<thead>
-						<tr>
-							<th>Title</th>
-							<th>Shortcode</th>
-							<th>Provider</th>
-							<th>Updated</th>
-							<th style={{ width: 170 }}>Actions</th>
-						</tr>
-					</thead>
-					<tbody>
-						{maps.map((m) => (
-							<tr key={m.id}>
-								<td>
-									<strong>{m.title}</strong> <span className="gsm-chip">{m.status}</span>
-								</td>
-								<td>
-									<code className="gsm-shortcode">[gutensuite-map id={m.id}]</code>
-								</td>
-								<td>{m.provider}</td>
-								<td>{m.updated_at}</td>
-								<td>
-									<div className="gsm-inline">
-										<button type="button" className="gsm-btn" onClick={() => onEdit(m.id)}>
-												Edit
-										</button>
-										<button
-											type="button"
-											className="gsm-btn is-destructive"
-											disabled={busy}
-											onClick={() => removeMap(m.id, m.title)}
-										>
-											Delete
-										</button>
-									</div>
-								</td>
-							</tr>
-						))}
-						</tbody>
-				</table>
-				)}
-			</div>
+				<div className="gsm-cards">
+					{maps.map((m) => (
+						<div className="gsm-panel" key={m.id}>
+							<div className="gsm-head">
+								<h3>{m.title}</h3>
+								<span className="gsm-chip">{m.status}</span>
+							</div>
+							<p>Updated {m.updated_at}</p>
+							<div className="gsm-head">
+								<code className="gsm-shortcode">[gutensuite-map id={m.id}]</code>
+								<button type="button" className="gsm-btn" onClick={() => copy(m.id)}>{copied === m.id ? "Copied" : "Copy"}</button>
+							</div>
+							<div className="gsm-inline">
+								<button type="button" className="gsm-btn is-primary" onClick={() => onEdit(m.id)}>Edit map</button>
+								<button type="button" className="gsm-btn is-destructive" disabled={busy} onClick={() => removeMap(m.id, m.title)}>Delete</button>
+							</div>
+						</div>
+					))}
+				</div>
+			)}
+
+			{title !== null && (
+				<div className="gsm-modal">
+					<form className="gsm-panel" onSubmit={addMap} onKeyDown={(e) => e.key === "Escape" && setTitle(null)}>
+						<h3>Create a map</h3>
+						<div className="gsm-field">
+							<label htmlFor="gsm-new-title">Map title</label>
+							<input id="gsm-new-title" type="text" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} />
+						</div>
+						<div className="gsm-inline">
+							<button type="submit" className="gsm-btn is-primary" disabled={busy || !title.trim()}>Create map</button>
+							<button type="button" className="gsm-btn" onClick={() => setTitle(null)}>Cancel</button>
+						</div>
+					</form>
+				</div>
+			)}
 		</div>
 	);
 }

@@ -3,7 +3,7 @@
  */
 
 #gutensuite-map-body {
-	--gsm-admin-accent: #2271b1;
+	--gsm-admin-accent: #0f6b5c;
 	--gsm-admin-border: #dcdcde;
 	--gsm-admin-radius: 6px;
 	margin-right: -20px;
@@ -84,8 +84,8 @@
 }
 
 .gsm-btn.is-primary:hover {
-	background: #135e96;
-	border-color: #135e96;
+	background: #0a5044;
+	border-color: #0a5044;
 	color: #fff;
 }
 
@@ -245,30 +245,6 @@
 	font-weight: 600;
 }
 
-/* Builder layout */
-.gsm-builder {
-	display: flex;
-	gap: 16px;
-	align-items: flex-start;
-}
-
-.gsm-builder-main {
-	flex: 1 1 auto;
-	min-width: 0;
-}
-
-.gsm-builder-side {
-	flex: 0 0 340px;
-}
-
-.gsm-canvas-wrap {
-	height: 420px;
-	border: 1px solid var(--gsm-admin-border);
-	border-radius: var(--gsm-admin-radius);
-	overflow: hidden;
-	position: relative;
-}
-
 .gsm-canvas-hint {
 	position: absolute;
 	bottom: 8px;
@@ -361,13 +337,37 @@
 	color: #50575e;
 }
 
-@media (max-width: 960px) {
-	.gsm-builder {
-		flex-direction: column;
-	}
+/* Shell */
+.gsm-admin { display: flex; min-height: calc(100vh - 32px); background: #f4f6f5; }
+.gsm-rail { flex: 0 0 200px; background: #142b26; padding: 20px 14px; }
+.gsm-rail h1 { color: #fff; font-size: 16px; margin: 0 0 16px; padding: 0; }
+.gsm-rail button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: transparent; color: #fff; text-align: left; cursor: pointer; }
+.gsm-rail button.is-active { background: #2b4a43; }
+.gsm-main { flex: 1; min-width: 0; padding: 24px; }
+.gsm-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.gsm-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.gsm-modal { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; background: rgba(15, 30, 26, .55); }
+.gsm-modal .gsm-panel { width: min(440px, 92vw); display: flex; flex-direction: column; gap: 12px; }
 
-	.gsm-builder-side {
-		flex-basis: auto;
-		width: 100%;
-	}
+/* Full-screen builder */
+.gsm-screen { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; background: #fff; }
+.gsm-topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--gsm-admin-border); }
+.gsm-topbar code { margin-left: auto; }
+.gsm-dirty { color: #9a5300; }
+.gsm-builder { flex: 1; min-height: 0; display: flex; }
+.gsm-col { overflow-y: auto; padding: 14px; }
+.gsm-col.is-left { flex: 0 0 260px; border-right: 1px solid var(--gsm-admin-border); }
+.gsm-col.is-right { flex: 0 0 340px; border-left: 1px solid var(--gsm-admin-border); }
+.gsm-col .gsm-panel { border: 0; padding: 0; }
+.gsm-col .gsm-form-grid { grid-template-columns: 1fr; }
+.gsm-builder-main, .gsm-builder-main > div, .gsm-canvas-wrap { min-width: 0; height: 100%; position: relative; }
+.gsm-builder-main { flex: 1; }
+button.gsm-marker-row-title { border: 0; background: transparent; text-align: left; cursor: pointer; }
+
+@media (max-width: 960px) {
+	.gsm-admin { flex-direction: column; }
+	.gsm-rail { flex-basis: auto; }
+	.gsm-builder { flex-direction: column; overflow-y: auto; }
+	.gsm-col.is-left, .gsm-col.is-right { flex: none; }
+	.gsm-builder-main { flex: 0 0 360px; }
 }

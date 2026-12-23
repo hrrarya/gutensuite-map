@@ -9,26 +9,15 @@ export default function App() {
 
 	return (
 		<div className="gsm-admin">
-			<header className="gsm-admin-header">
+			<aside className="gsm-rail">
 				<h1>GutenSuite Map</h1>
-				<nav className="gsm-admin-nav">
-					<button
-						type="button"
-						className={view === "maps" || view === "builder" ? "is-active" : ""}
-						onClick={() => setView("maps")}
-					>
-						Maps
-					</button>
-					<button
-						type="button"
-						className={view === "categories" ? "is-active" : ""}
-						onClick={() => setView("categories")}
-					>
-						Categories & Tags
-					</button>
+				<nav>
+					{[["maps", "Maps"], ["categories", "Categories & tags"]].map(([id, label]) => (
+						<button key={id} type="button" className={view === id ? "is-active" : ""} onClick={() => setView(id)}>{label}</button>
+					))}
 				</nav>
-			</header>
-
+			</aside>
+			<main className="gsm-main">
 			{view === "maps" && (
 				<MapsList
 						onEdit={(id) => {
@@ -43,6 +32,7 @@ export default function App() {
 				)}
 
 			{view === "categories" && <CategoryManager />}
+			</main>
 		</div>
 	);
 }

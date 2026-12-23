@@ -28,8 +28,10 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 
-	// Re-sync when another marker gets selected.
-	useEffect(() => setForm(marker), [marker.id]);
+	// Follow drags on the map without dropping other edits.
+	useEffect(() => setForm((f) => ({ ...f, lat: marker.lat, lng: marker.lng })), [marker.lat, marker.lng]);
+	const [tagText, setTagText] = useState((marker.tags || []).join(", "));
+	const [saved, setSaved] = useState(false);
 
 	const set = (path, value) => setForm((f) => ({ ...f, [path]: value }));
 	const setPin = (key, value) => setForm((f) => ({ ...f, pin: { ...f.pin, [key]: value } }));
@@ -37,6 +39,7 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 
 	const save = async () => {
 		setBusy(true);
+		setSaved(false);
 		setError("");
 		try {
 			const updated = await api.updateMarker(numericId(form.id), {
@@ -49,6 +52,7 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 				popup: form.popup,
 			});
 			onSave(updated);
+			setSaved(true);
 		} catch (e) {
 			setError(e.message);
 		}
@@ -102,8 +106,11 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 			<label>Tags (comma-separated slugs)</label>
 				<input
 					type="text"
-					value={(form.tags || []).join(", ")}
-					onChange={(e) => set("tags", e.target.value.split(",").map((s) => s.trim()).filter(Boolean))}
+					value={tagText}
+					onChange={(e) => {
+						setTagText(e.target.value);
+						set("tags", e.target.value.split(",").map((s) => s.trim()).filter(Boolean));
+					}}
 					placeholder="open_now, parking"
 				/>
 			</div>
@@ -136,8 +143,9 @@ export default function MarkerEditor({ marker, terms, onSave, onDelete }) {
 
 			<div className="gsm-inline" style={{ marginTop: 18 }}>
 				<button type="button" className="gsm-btn is-primary" disabled={busy} onClick={save}>
-					Save Marker
+					Save marker
 				</button>
+				{saved && <span role="status">Saved</span>}
 				<button type="button" className="gsm-btn is-destructive" onClick={() => onDelete(form.id)}>
 					Delete Marker
 				</button>

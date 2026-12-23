@@ -46,13 +46,13 @@ export default function MarkerCanvas({ map, form, markers, selectedId, onAdd, on
 			carto_light: "https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png",
 		};
 
-		const layer = L.tileLayer(tiles[tileStyle] || tiles.osm_standard, {
+		const layer = L.tileLayer(form.customTileUrl || tiles[tileStyle] || tiles.osm_standard, {
 			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
 		});
 		layer.addTo(instance);
 
 		return () => instance.removeLayer(layer);
-	}, [tileStyle]);
+	}, [tileStyle, form.customTileUrl]);
 
 	// Sync markers.
 	useEffect(() => {

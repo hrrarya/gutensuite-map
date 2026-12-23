@@ -20,7 +20,7 @@ export default function MapBuilder({ mapId, onBack }) {
 	const [map, setMap] = useState(null);
 	const [markers, setMarkers] = useState([]);
 	const [terms, setTerms] = useState([]);
-	const [tab, setTab] = useState("settings");
+	const [tab, setTab] = useState("markers");
 	const [selectedId, setSelectedId] = useState("");
 	const [notice, setNotice] = useState("");
 	const [error, setError] = useState("");
@@ -123,34 +123,46 @@ export default function MapBuilder({ mapId, onBack }) {
 
 	const selected = markers.find((m) => m.id === selectedId) || null;
 
+	const dirty = JSON.stringify(form) !== JSON.stringify(initForm(map));
+	const leave = () => {
+		if (!dirty || window.confirm("Discard unsaved map settings?")) onBack();
+	};
+
 	return (
-		<div>
-			<div className="gsm-inline" style={{ marginBottom: 16 }}>
-				<button type="button" className="gsm-btn is-ghost" onClick={onBack}>
-					&larr; Back to maps
-				</button>
-				<h2 style={{ margin: 0 }}>
-					{map.title}{" "}
+		<div className="gsm-screen">
+			<div className="gsm-topbar">
+				<button type="button" className="gsm-btn" onClick={leave}>&larr; Maps</button>
+				<strong>{map.title}</strong>
+				{dirty && <span className="gsm-dirty">Unsaved settings</span>}
+				{notice && <span role="status">{notice}</span>}
 				<code className="gsm-shortcode">[gutensuite-map id={map.id}]</code>
-			</h2>
+				<button type="button" className="gsm-btn is-primary" disabled={busy || !dirty} onClick={saveSettings}>Save settings</button>
 			</div>
-
 			{error && <div className="gsm-notice is-error">{error}</div>}
-			{notice && <div className="gsm-notice is-success">{notice}</div>}
 
-			<div className="gsm-tabs">
-				<button type="button" className={tab === "settings" ? "is-active" : ""} onClick={() => setTab("settings")}>
-					Map Settings
-				</button>
-				<button type="button" className={tab === "markers" ? "is-active" : ""} onClick={() => setTab("markers")}>
-					Markers ({markers.length})
-				</button>
-			</div>
+			<div className="gsm-builder">
+				<div className="gsm-col is-left">
+					<div className="gsm-tabs">
+						<button type="button" className={tab === "markers" ? "is-active" : ""} onClick={() => setTab("markers")}>Markers ({markers.length})</button>
+						<button type="button" className={tab === "settings" ? "is-active" : ""} onClick={() => setTab("settings")}>Settings</button>
+					</div>
+					{markers.length === 0 && <p className="gsm-empty">Click the map to add your first marker.</p>}
+					{markers.map((m) => (
+						<div key={m.id} className={"gsm-marker-row" + (m.id === selectedId ? " is-selected" : "")}>
+							<span dangerouslySetInnerHTML={{ __html: pinSvg(m.pin) }} />
+							<button type="button" className="gsm-marker-row-title" onClick={() => { setSelectedId(m.id); setTab("markers"); }}>{m.title}</button>
+						</div>
+					))}
+				</div>
 
-			{tab === "settings" && (
-				<div className="gsm-panel">
-					<h2>Map Settings</h2>
-				<div className="gsm-form-grid">
+				<div className="gsm-builder-main">
+					<MarkerCanvas map={map} form={form} markers={markers} selectedId={selectedId} onAdd={addMarker} onMove={moveMarker} onSelect={(id) => { setSelectedId(id); setTab("markers"); }} />
+				</div>
+
+				<div className="gsm-col is-right">
+					{tab === "settings" ? (
+						<>
+							<div className="gsm-form-grid">
 					<Text label="Title" value={form.title} onChange={(v) => set("title", v)} />
 					<Select
 						label="Provider"
@@ -197,80 +209,20 @@ export default function MapBuilder({ mapId, onBack }) {
 				</div>
 
 				<div className="gsm-form-grid" style={{ marginTop: 14 }}>
-					<Check label="Zoom controls" checked={form.controls.zoom} onChange={(v) => set("zoomControl", v)} />
-					<Check label="Fullscreen button" checked={form.controls.fullscreen} onChange={(v) => set("fullscreen", v)} />
-					<Check label="Search (v1.1)" checked={form.controls.search} onChange={(v) => set("search", v)} />
-					<Check label="Clustering (v1.1)" checked={form.controls.clustering} onChange={(v) => set("clustering", v)} />
+					<Check label="Zoom controls" checked={form.zoomControl} onChange={(v) => set("zoomControl", v)} />
+					<Check label="Fullscreen button" checked={form.fullscreen} onChange={(v) => set("fullscreen", v)} />
+					<Check label="Search (v1.1)" checked={form.search} onChange={(v) => set("search", v)} />
+					<Check label="Clustering (v1.1)" checked={form.clustering} onChange={(v) => set("clustering", v)} />
 					<Check label="Fit bounds to markers" checked={form.fitBounds} onChange={(v) => set("fitBounds", v)} />
 				</div>
-
-				<div style={{ marginTop: 18 }}>
-					<button type="button" className="gsm-btn is-primary" disabled={busy} onClick={saveSettings}>
-						Save Settings
-				</button>
-				</div>
-			</div>
-			)}
-
-			{tab === "markers" && (
-				<div className="gsm-builder">
-					<div className="gsm-builder-main">
-					<MarkerCanvas
-						map={map}
-						form={form}
-						markers={markers}
-						selectedId={selectedId}
-						onAdd={addMarker}
-						onMove={moveMarker}
-						onSelect={setSelectedId}
-					/>
-
-					<div className="gsm-panel" style={{ marginTop: 16 }}>
-						<h2>Markers</h2>
-						{markers.length === 0 && <p className="gsm-empty">Click the map to add your first marker.</p>}
-						{markers.map((m) => (
-							<div
-								key={m.id}
-								className={"gsm-marker-row" + (m.id === selectedId ? " is-selected" : "")}
-								onClick={() => setSelectedId(m.id)}
-							>
-								<span dangerouslySetInnerHTML={{ __html: pinSvg(m.pin) }} />
-								<span className="gsm-marker-row-title">{m.title}</span>
-								<span className="gsm-chip">{m.lat.toFixed(4)}, {m.lng.toFixed(4)}</span>
-								<button
-									type="button"
-									className="gsm-btn is-destructive is-ghost"
-									onClick={(e) => {
-										e.stopPropagation();
-										removeMarker(m.id);
-									}}
-								>
-									&times;
-							</button>
-							</div>
-						))}
-					</div>
-				</div>
-
-					<div className="gsm-builder-side">
-					{selected ? (
-						<MarkerEditor
-							marker={selected}
-							terms={terms}
-							onSave={updateMarker}
-							onDelete={removeMarker}
-						/>
+						</>
+					) : selected ? (
+						<MarkerEditor key={selected.id} marker={selected} terms={terms} onSave={updateMarker} onDelete={removeMarker} />
 					) : (
-						<div className="gsm-panel">
-							<h2>Marker</h2>
-							<p className="gsm-empty">
-									Click the map to add a marker, or select one from the map or list to edit it.
-							</p>
-						</div>
+						<p className="gsm-empty">Select a marker to edit it, or click the map to add one.</p>
 					)}
 				</div>
-				</div>
-			)}
+			</div>
 		</div>
 	);
 }
