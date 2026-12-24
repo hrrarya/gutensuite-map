@@ -10,182 +10,207 @@ use GutenSuiteMap\Schema\CanonicalSchema;
 /**
  * /wp-json/gutensuite-map/v1/maps endpoints.
  */
-class MapsController
-{
-    const NS = GUTENSUITE_MAP_REST_NAMESPACE;
+class MapsController {
 
-    private $maps;
+	const NS = GUTENSUITE_MAP_REST_NAMESPACE;
 
-    public function __construct()
-    {
-        $this->maps = new MapRepository();
-        add_action('rest_api_init', [$this, 'register_routes']);
-    }
+	private $maps;
 
-    public function register_routes()
-    {
-        register_rest_route(self::NS, '/maps', [
-            [
-                'methods' => \WP_REST_Server::READABLE,
-                'callback' => [$this, 'list_maps'],
-                'permission_callback' => '__return_true',
-                'args' => [
-                    'status' => [
-                        'type' => 'string',
-                        'enum' => ['published', 'draft', 'all'],
-                        'default' => 'published',
-                    ],
-                ],
-            ],
-            [
-                'methods' => \WP_REST_Server::CREATABLE,
-                'callback' => [$this, 'create_map'],
-                'permission_callback' => [$this, 'can_manage'],
-                'args' => [
-                    'title' => ['type' => 'string', 'required' => true],
-                    'provider' => ['type' => 'string', 'default' => 'osm_leaflet'],
-                ],
-            ],
-        ]);
+	public function __construct() {
+		$this->maps = new MapRepository();
+		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
+	}
 
-        register_rest_route(self::NS, '/maps/(?P<id>\d+)', [
-            [
-                'methods' => \WP_REST_Server::READABLE,
-                'callback' => [$this, 'get_map'],
-                'permission_callback' => [$this, 'read_permission'],
-                'args' => ['id' => ['type' => 'integer', 'required' => true]],
-            ],
-            [
-                'methods' => \WP_REST_Server::EDITABLE,
-                'callback' => [$this, 'update_map'],
-                'permission_callback' => [$this, 'can_manage'],
-            ],
-            [
-                'methods' => \WP_REST_Server::DELETABLE,
-                'callback' => [$this, 'delete_map'],
-                'permission_callback' => [$this, 'can_manage'],
-            ],
-        ]);
+	public function register_routes() {
+		register_rest_route(
+			self::NS,
+			'/maps',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'list_maps' ),
+					'permission_callback' => '__return_true',
+					'args'                => array(
+						'status' => array(
+							'type'    => 'string',
+							'enum'    => array( 'published', 'draft', 'all' ),
+							'default' => 'published',
+						),
+					),
+				),
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'create_map' ),
+					'permission_callback' => array( $this, 'can_manage' ),
+					'args'                => array(
+						'title'    => array(
+							'type'     => 'string',
+							'required' => true,
+						),
+						'provider' => array(
+							'type'    => 'string',
+							'default' => 'osm_leaflet',
+						),
+					),
+				),
+			)
+		);
 
-        // Public frontend hydration: canonical schema + markers + provider transform.
-        register_rest_route(self::NS, '/maps/(?P<id>\d+)/render', [
-            'methods' => \WP_REST_Server::READABLE,
-            'callback' => [$this, 'render_map'],
-            'permission_callback' => '__return_true',
-            'args' => [
-                'id' => ['type' => 'integer', 'required' => true],
-                'provider' => ['type' => 'string', 'default' => ''],
-                'mode' => ['type' => 'string', 'default' => ''],
-            ],
-        ]);
-    }
+		register_rest_route(
+			self::NS,
+			'/maps/(?P<id>\d+)',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'get_map' ),
+					'permission_callback' => array( $this, 'read_permission' ),
+					'args'                => array(
+						'id' => array(
+							'type'     => 'integer',
+							'required' => true,
+						),
+					),
+				),
+				array(
+					'methods'             => \WP_REST_Server::EDITABLE,
+					'callback'            => array( $this, 'update_map' ),
+					'permission_callback' => array( $this, 'can_manage' ),
+				),
+				array(
+					'methods'             => \WP_REST_Server::DELETABLE,
+					'callback'            => array( $this, 'delete_map' ),
+					'permission_callback' => array( $this, 'can_manage' ),
+				),
+			)
+		);
 
-    public function list_maps(\WP_REST_Request $request)
-    {
-        $status = $request->get_param('status');
+		// Public frontend hydration: canonical schema + markers + provider transform.
+		register_rest_route(
+			self::NS,
+			'/maps/(?P<id>\d+)/render',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( $this, 'render_map' ),
+				'permission_callback' => '__return_true',
+				'args'                => array(
+					'id'       => array(
+						'type'     => 'integer',
+						'required' => true,
+					),
+					'provider' => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'mode'     => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
+			)
+		);
+	}
 
-        if ($status === 'all' || $status === 'draft') {
-            if (!$this->can_manage()) {
-                return new \WP_Error('gsm_forbidden', 'Insufficient permissions.', ['status' => 403]);
-            }
-            $status = $status === 'draft' ? 'draft' : '';
-        }
+	public function list_maps( \WP_REST_Request $request ) {
+		$status = $request->get_param( 'status' );
 
-        return rest_ensure_response(['maps' => $this->maps->find($status)]);
-    }
+		if ( $status === 'all' || $status === 'draft' ) {
+			if ( ! $this->can_manage() ) {
+				return new \WP_Error( 'gsm_forbidden', 'Insufficient permissions.', array( 'status' => 403 ) );
+			}
+			$status = $status === 'draft' ? 'draft' : '';
+		}
 
-    public function get_map($request)
-    {
-        $map = $this->maps->get((int) $request['id']);
-        if (!$map) {
-            return new \WP_Error('gsm_not_found', 'Map not found.', ['status' => 404]);
-        }
-        $map['markers'] = (new MarkerRepository())->find_by_map($map['id']);
-        return rest_ensure_response(['map' => $map]);
-    }
+		return rest_ensure_response( array( 'maps' => $this->maps->find( $status ) ) );
+	}
 
-    public function create_map($request)
-    {
-        $id = $this->maps->create($request->get_params());
+	public function get_map( $request ) {
+		$map = $this->maps->get( (int) $request['id'] );
+		if ( ! $map ) {
+			return new \WP_Error( 'gsm_not_found', 'Map not found.', array( 'status' => 404 ) );
+		}
+		$map['markers'] = ( new MarkerRepository() )->find_by_map( $map['id'] );
+		return rest_ensure_response( array( 'map' => $map ) );
+	}
 
-        $response = rest_ensure_response(['map' => $this->maps->get($id)]);
-        $response->set_status(201);
+	public function create_map( $request ) {
+		$id = $this->maps->create( $request->get_params() );
 
-        return $response;
-    }
+		$response = rest_ensure_response( array( 'map' => $this->maps->get( $id ) ) );
+		$response->set_status( 201 );
 
-    public function update_map($request)
-    {
-        $ok = $this->maps->update((int) $request['id'], $request->get_params());
-        if (!$ok) {
-            return new \WP_Error('gsm_not_found', 'Map not found.', ['status' => 404]);
-        }
-        return rest_ensure_response(['map' => $this->maps->get((int) $request['id'])]);
-    }
+		return $response;
+	}
 
-    public function delete_map($request)
-    {
-        $ok = $this->maps->delete((int) $request['id']);
-        if (!$ok) {
-            return new \WP_Error('gsm_not_found', 'Map not found.', ['status' => 404]);
-        }
-        return rest_ensure_response(['deleted' => true]);
-    }
+	public function update_map( $request ) {
+		$ok = $this->maps->update( (int) $request['id'], $request->get_params() );
+		if ( ! $ok ) {
+			return new \WP_Error( 'gsm_not_found', 'Map not found.', array( 'status' => 404 ) );
+		}
+		return rest_ensure_response( array( 'map' => $this->maps->get( (int) $request['id'] ) ) );
+	}
 
-    /**
-     * Frontend payload: normalized canonical schema (map + markers)
-     * pushed through the active provider's transform().
-     */
-    public function render_map(\WP_REST_Request $request)
-    {
-        $map = $this->maps->get((int) $request['id']);
-        if (!$map || $map['status'] !== 'published') {
-            return new \WP_Error('gsm_not_found', 'Map not found.', ['status' => 404]);
-        }
+	public function delete_map( $request ) {
+		$ok = $this->maps->delete( (int) $request['id'] );
+		if ( ! $ok ) {
+			return new \WP_Error( 'gsm_not_found', 'Map not found.', array( 'status' => 404 ) );
+		}
+		return rest_ensure_response( array( 'deleted' => true ) );
+	}
 
-        $markers = (new MarkerRepository())->find_by_map($map['id']);
+	/**
+	 * Frontend payload: normalized canonical schema (map + markers)
+	 * pushed through the active provider's transform().
+	 */
+	public function render_map( \WP_REST_Request $request ) {
+		$map = $this->maps->get( (int) $request['id'] );
+		if ( ! $map || $map['status'] !== 'published' ) {
+			return new \WP_Error( 'gsm_not_found', 'Map not found.', array( 'status' => 404 ) );
+		}
 
-        $input = array_merge($map['config'], [
-            'map_id' => $map['id'],
-            'provider' => $request->get_param('provider') ?: $map['provider'],
-            'markers' => $markers,
-        ]);
+		$markers = ( new MarkerRepository() )->find_by_map( $map['id'] );
 
-        $schema = (new CanonicalSchema())->normalize($input);
+		$input = array_merge(
+			$map['config'],
+			array(
+				'map_id'   => $map['id'],
+				'provider' => $request->get_param( 'provider' ) ?: $map['provider'],
+				'markers'  => $markers,
+			)
+		);
 
-        $providerId = $schema['provider'];
-        $registry = ProviderRegistry::instance();
-        $provider = $registry->get($providerId) ?: $registry->get('osm_leaflet');
-        if (!$provider) {
-            return new \WP_Error('gsm_no_provider', 'No provider available.', ['status' => 500]);
-        }
+		$schema = ( new CanonicalSchema() )->normalize( $input );
 
-        // Shortcode-level overrides (mode/height) applied pre-transform.
-        $mode = $request->get_param('mode');
-        if ($mode && in_array($mode, CanonicalSchema::LAYOUT_MODES, true)) {
-            $schema['layout']['mode'] = $mode;
-        }
+		$providerId = $schema['provider'];
+		$registry   = ProviderRegistry::instance();
+		$provider   = $registry->get( $providerId ) ?: $registry->get( 'osm_leaflet' );
+		if ( ! $provider ) {
+			return new \WP_Error( 'gsm_no_provider', 'No provider available.', array( 'status' => 500 ) );
+		}
 
-        $payload = $provider->transform($schema);
-        $payload['terms'] = (new \GutenSuiteMap\Database\TermRepository())->find();
+		// Shortcode-level overrides (mode/height) applied pre-transform.
+		$mode = $request->get_param( 'mode' );
+		if ( $mode && in_array( $mode, CanonicalSchema::LAYOUT_MODES, true ) ) {
+			$schema['layout']['mode'] = $mode;
+		}
 
-        return rest_ensure_response($payload);
-    }
+		$payload          = $provider->transform( $schema );
+		$payload['terms'] = ( new \GutenSuiteMap\Database\TermRepository() )->find();
 
-    public function can_manage()
-    {
-        return current_user_can('manage_options');
-    }
+		return rest_ensure_response( $payload );
+	}
 
-    public function read_permission($request)
-    {
-        $map = $this->maps->get((int) $request['id']);
-        if (!$map) {
-            return new \WP_Error('gsm_not_found', 'Map not found.', ['status' => 404]);
-        }
-        if ($map['status'] === 'published') {
-            return true;
-        }
-        return $this->can_manage();
-    }
+	public function can_manage() {
+		return current_user_can( 'manage_options' );
+	}
+
+	public function read_permission( $request ) {
+		$map = $this->maps->get( (int) $request['id'] );
+		if ( ! $map ) {
+			return new \WP_Error( 'gsm_not_found', 'Map not found.', array( 'status' => 404 ) );
+		}
+		if ( $map['status'] === 'published' ) {
+			return true;
+		}
+		return $this->can_manage();
+	}
 }

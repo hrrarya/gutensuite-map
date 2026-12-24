@@ -9,23 +9,22 @@ namespace GutenSuiteMap\Database;
  * `gutensuite_map_db_version` option so future migrations can run
  * on upgrade.
  */
-class Installer
-{
-    /**
-     * Create all plugin tables.
-     *
-     * @return void
-     */
-    public static function install()
-    {
-        global $wpdb;
+class Installer {
 
-        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+	/**
+	 * Create all plugin tables.
+	 *
+	 * @return void
+	 */
+	public static function install() {
+		global $wpdb;
 
-        $charset_collate = $wpdb->get_charset_collate();
-        $prefix = $wpdb->prefix . 'gsm_';
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
-        $maps = "CREATE TABLE {$prefix}maps (
+		$charset_collate = $wpdb->get_charset_collate();
+		$prefix          = $wpdb->prefix . 'gsm_';
+
+		$maps = "CREATE TABLE {$prefix}maps (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             title VARCHAR(191) NOT NULL DEFAULT '',
             provider VARCHAR(64) NOT NULL DEFAULT 'osm_leaflet',
@@ -39,7 +38,7 @@ class Installer
             KEY status (status)
         ) {$charset_collate};";
 
-        $markers = "CREATE TABLE {$prefix}markers (
+		$markers = "CREATE TABLE {$prefix}markers (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             map_id BIGINT UNSIGNED NOT NULL,
             title VARCHAR(191) NOT NULL DEFAULT '',
@@ -57,7 +56,7 @@ class Installer
             KEY sort_order (sort_order)
         ) {$charset_collate};";
 
-        $terms = "CREATE TABLE {$prefix}terms (
+		$terms = "CREATE TABLE {$prefix}terms (
             id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
             name VARCHAR(191) NOT NULL DEFAULT '',
             slug VARCHAR(191) NOT NULL DEFAULT '',
@@ -68,31 +67,30 @@ class Installer
             KEY type (type)
         ) {$charset_collate};";
 
-        $marker_terms = "CREATE TABLE {$prefix}marker_terms (
+		$marker_terms = "CREATE TABLE {$prefix}marker_terms (
             marker_id BIGINT UNSIGNED NOT NULL,
             term_id BIGINT UNSIGNED NOT NULL,
             PRIMARY KEY  (marker_id, term_id),
             KEY term_id (term_id)
         ) {$charset_collate};";
 
-        dbDelta($maps);
-        dbDelta($markers);
-        dbDelta($terms);
-        dbDelta($marker_terms);
-    }
+		dbDelta( $maps );
+		dbDelta( $markers );
+		dbDelta( $terms );
+		dbDelta( $marker_terms );
+	}
 
-    /**
-     * Run pending migrations when the stored DB version is behind
-     * the code version. Data is never dropped here.
-     *
-     * @return void
-     */
-    public static function maybe_upgrade()
-    {
-        $stored = get_option('gutensuite_map_db_version', '0.0.0');
-        if (version_compare($stored, GUTENSUITE_MAP_DB_VERSION, '<')) {
-            self::install();
-            update_option('gutensuite_map_db_version', GUTENSUITE_MAP_DB_VERSION);
-        }
-    }
+	/**
+	 * Run pending migrations when the stored DB version is behind
+	 * the code version. Data is never dropped here.
+	 *
+	 * @return void
+	 */
+	public static function maybe_upgrade() {
+		$stored = get_option( 'gutensuite_map_db_version', '0.0.0' );
+		if ( version_compare( $stored, GUTENSUITE_MAP_DB_VERSION, '<' ) ) {
+			self::install();
+			update_option( 'gutensuite_map_db_version', GUTENSUITE_MAP_DB_VERSION );
+		}
+	}
 }

@@ -7,175 +7,169 @@ use GutenSuiteMap\Schema\CanonicalSchema;
 /**
  * Data access for wp_gsm_maps. All queries prepared.
  */
-class MapRepository
-{
-    private $wpdb;
-    private $table;
+class MapRepository {
 
-    public function __construct()
-    {
-        global $wpdb;
-        $this->wpdb = $wpdb;
-        $this->table = $wpdb->prefix . 'gsm_maps';
-    }
+	private $wpdb;
+	private $table;
 
-    /**
-     * Create a map row from a canonical-ish payload.
-     *
-     * @return int New map id.
-     */
-    public function create(array $input): int
-    {
-        $schema = (new CanonicalSchema())->normalize(array_merge($input, ['map_id' => 0]));
+	public function __construct() {
+		global $wpdb;
+		$this->wpdb  = $wpdb;
+		$this->table = $wpdb->prefix . 'gsm_maps';
+	}
 
-        $this->wpdb->insert(
-            $this->table,
-            [
-                'title' => sanitize_text_field((string) ($input['title'] ?? '')),
-                'provider' => $schema['provider'],
-                'schema_version' => CanonicalSchema::VERSION,
-                'config_json' => wp_json_encode($this->stripMarkerIds($schema)),
-                'status' => 'published',
-                'created_at' => current_time('mysql'),
-                'updated_at' => current_time('mysql'),
-            ],
-            ['%s', '%s', '%s', '%s', '%s', '%s', '%s']
-        );
+	/**
+	 * Create a map row from a canonical-ish payload.
+	 *
+	 * @return int New map id.
+	 */
+	public function create( array $input ): int {
+		$schema = ( new CanonicalSchema() )->normalize( array_merge( $input, array( 'map_id' => 0 ) ) );
 
-        return (int) $this->wpdb->insert_id;
-    }
+		$this->wpdb->insert(
+			$this->table,
+			array(
+				'title'          => sanitize_text_field( (string) ( $input['title'] ?? '' ) ),
+				'provider'       => $schema['provider'],
+				'schema_version' => CanonicalSchema::VERSION,
+				'config_json'    => wp_json_encode( $this->stripMarkerIds( $schema ) ),
+				'status'         => 'published',
+				'created_at'     => current_time( 'mysql' ),
+				'updated_at'     => current_time( 'mysql' ),
+			),
+			array( '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+		);
 
-    /**
-     * Fetch one map (config decoded), or null.
-     *
-     * @return array|null
-     */
-    public function get(int $id)
-    {
-        $row = $this->wpdb->get_row(
-            $this->wpdb->prepare("SELECT * FROM {$this->table} WHERE id = %d", $id),
-            ARRAY_A
-        );
+		return (int) $this->wpdb->insert_id;
+	}
 
-        if (!$row) {
-            return null;
-        }
+	/**
+	 * Fetch one map (config decoded), or null.
+	 *
+	 * @return array|null
+	 */
+	public function get( int $id ) {
+		$row = $this->wpdb->get_row(
+			$this->wpdb->prepare( "SELECT * FROM {$this->table} WHERE id = %d", $id ),
+			ARRAY_A
+		);
 
-        return $this->hydrate($row);
-    }
+		if ( ! $row ) {
+			return null;
+		}
 
-    /**
-     * List maps. Pass status '' for all (admin context).
-     *
-     * @return array[]
-     */
-    public function find(string $status = 'published'): array
-    {
-        $sql = "SELECT * FROM {$this->table}";
-        $params = [];
-        if ($status !== '') {
-            $sql .= ' WHERE status = %s';
-            $params[] = $status;
-        }
-        $sql .= ' ORDER BY id DESC';
+		return $this->hydrate( $row );
+	}
 
-        $rows = $params
-            ? $this->wpdb->get_results($this->wpdb->prepare($sql, $params), ARRAY_A)
-            : $this->wpdb->get_results($sql, ARRAY_A);
+	/**
+	 * List maps. Pass status '' for all (admin context).
+	 *
+	 * @return array[]
+	 */
+	public function find( string $status = 'published' ): array {
+		$sql    = "SELECT * FROM {$this->table}";
+		$params = array();
+		if ( $status !== '' ) {
+			$sql     .= ' WHERE status = %s';
+			$params[] = $status;
+		}
+		$sql .= ' ORDER BY id DESC';
 
-        return array_map([$this, 'hydrate'], $rows ?: []);
-    }
+		$rows = $params
+			? $this->wpdb->get_results( $this->wpdb->prepare( $sql, $params ), ARRAY_A )
+			: $this->wpdb->get_results( $sql, ARRAY_A );
 
-    /**
-     * Update title/config/provider. Re-normalizes the payload.
-     *
-     * @return bool
-     */
-    public function update(int $id, array $input): bool
-    {
-        $existing = $this->get($id);
-        if (!$existing) {
-            return false;
-        }
+		return array_map( array( $this, 'hydrate' ), $rows ?: array() );
+	}
 
-        $merged = array_merge($existing, $input);
-        $schema = (new CanonicalSchema())->normalize($merged);
+	/**
+	 * Update title/config/provider. Re-normalizes the payload.
+	 *
+	 * @return bool
+	 */
+	public function update( int $id, array $input ): bool {
+		$existing = $this->get( $id );
+		if ( ! $existing ) {
+			return false;
+		}
 
-        $result = $this->wpdb->update(
-            $this->table,
-            [
-                'title' => sanitize_text_field((string) ($merged['title'] ?? $existing['title'])),
-                'provider' => $schema['provider'],
-                'config_json' => wp_json_encode($this->stripMarkerIds($schema)),
-                'updated_at' => current_time('mysql'),
-            ],
-            ['id' => $id],
-            ['%s', '%s', '%s', '%s'],
-            ['%d']
-        );
+		$merged = array_merge( $existing, $input );
+		$schema = ( new CanonicalSchema() )->normalize( $merged );
 
-        return $result !== false;
-    }
+		$result = $this->wpdb->update(
+			$this->table,
+			array(
+				'title'       => sanitize_text_field( (string) ( $merged['title'] ?? $existing['title'] ) ),
+				'provider'    => $schema['provider'],
+				'config_json' => wp_json_encode( $this->stripMarkerIds( $schema ) ),
+				'updated_at'  => current_time( 'mysql' ),
+			),
+			array( 'id' => $id ),
+			array( '%s', '%s', '%s', '%s' ),
+			array( '%d' )
+		);
 
-    /**
-     * Set published/draft status.
-     */
-    public function set_status(int $id, string $status): bool
-    {
-        $result = $this->wpdb->update(
-            $this->table,
-            ['status' => $status, 'updated_at' => current_time('mysql')],
-            ['id' => $id],
-            ['%s', '%s'],
-            ['%d']
-        );
-        return $result !== false;
-    }
+		return $result !== false;
+	}
 
-    /**
-     * Delete a map and cascade to its markers + marker-term links.
-     */
-    public function delete(int $id): bool
-    {
-        $markerTable = $this->wpdb->prefix . 'gsm_markers';
-        $linkTable = $this->wpdb->prefix . 'gsm_marker_terms';
+	/**
+	 * Set published/draft status.
+	 */
+	public function set_status( int $id, string $status ): bool {
+		$result = $this->wpdb->update(
+			$this->table,
+			array(
+				'status'     => $status,
+				'updated_at' => current_time( 'mysql' ),
+			),
+			array( 'id' => $id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+		return $result !== false;
+	}
 
-        $this->wpdb->query(
-            $this->wpdb->prepare(
-                "DELETE t FROM {$linkTable} t
+	/**
+	 * Delete a map and cascade to its markers + marker-term links.
+	 */
+	public function delete( int $id ): bool {
+		$markerTable = $this->wpdb->prefix . 'gsm_markers';
+		$linkTable   = $this->wpdb->prefix . 'gsm_marker_terms';
+
+		$this->wpdb->query(
+			$this->wpdb->prepare(
+				"DELETE t FROM {$linkTable} t
                  INNER JOIN {$markerTable} m ON m.id = t.marker_id
                  WHERE m.map_id = %d",
-                $id
-            )
-        );
-        $this->wpdb->delete($markerTable, ['map_id' => $id], ['%d']);
+				$id
+			)
+		);
+		$this->wpdb->delete( $markerTable, array( 'map_id' => $id ), array( '%d' ) );
 
-        return (bool) $this->wpdb->delete($this->table, ['id' => $id], ['%d']);
-    }
+		return (bool) $this->wpdb->delete( $this->table, array( 'id' => $id ), array( '%d' ) );
+	}
 
-    private function hydrate(array $row): array
-    {
-        $config = json_decode((string) $row['config_json'], true) ?: [];
+	private function hydrate( array $row ): array {
+		$config = json_decode( (string) $row['config_json'], true ) ?: array();
 
-        return [
-            'id' => (int) $row['id'],
-            'title' => (string) $row['title'],
-            'provider' => (string) $row['provider'],
-            'schema_version' => (string) $row['schema_version'],
-            'status' => (string) $row['status'],
-            'created_at' => (string) $row['created_at'],
-            'updated_at' => (string) $row['updated_at'],
-            'config' => $config,
-        ];
-    }
+		return array(
+			'id'             => (int) $row['id'],
+			'title'          => (string) $row['title'],
+			'provider'       => (string) $row['provider'],
+			'schema_version' => (string) $row['schema_version'],
+			'status'         => (string) $row['status'],
+			'created_at'     => (string) $row['created_at'],
+			'updated_at'     => (string) $row['updated_at'],
+			'config'         => $config,
+		);
+	}
 
-    /**
-     * The maps table stores the map-level config; markers live in
-     * their own table so the persisted config must not carry them.
-     */
-    private function stripMarkerIds(array $schema): array
-    {
-        unset($schema['markers'], $schema['map_id']);
-        return $schema;
-    }
+	/**
+	 * The maps table stores the map-level config; markers live in
+	 * their own table so the persisted config must not carry them.
+	 */
+	private function stripMarkerIds( array $schema ): array {
+		unset( $schema['markers'], $schema['map_id'] );
+		return $schema;
+	}
 }

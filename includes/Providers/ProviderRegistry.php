@@ -7,71 +7,68 @@ namespace GutenSuiteMap\Providers;
  * (Google Maps, Mapbox, MapLibre) register through the
  * `gutensuite_map_register_providers` action.
  */
-class ProviderRegistry
-{
-    private static $instance = null;
+class ProviderRegistry {
 
-    /**
-     * @var ProviderInterface[]
-     */
-    private $providers = [];
+	private static $instance = null;
 
-    public static function instance(): ProviderRegistry
-    {
-        if (self::$instance === null) {
-            self::$instance = new self();
-        }
-        return self::$instance;
-    }
+	/**
+	 * @var ProviderInterface[]
+	 */
+	private $providers = array();
 
-    private function __construct()
-    {
-    }
+	public static function instance(): ProviderRegistry {
+		if ( self::$instance === null ) {
+			self::$instance = new self();
+		}
+		return self::$instance;
+	}
 
-    /**
-     * Register a provider driver. Later registrations with the same
-     * id replace earlier ones (last one wins), allowing overrides.
-     *
-     * @param ProviderInterface $provider
-     * @return void
-     */
-    public function register(ProviderInterface $provider)
-    {
-        $this->providers[$provider->getId()] = $provider;
-    }
+	private function __construct() {
+	}
 
-    /**
-     * Fetch a registered provider by id.
-     *
-     * @param string $id
-     * @return ProviderInterface|null
-     */
-    public function get(string $id)
-    {
-        return $this->providers[$id] ?? null;
-    }
+	/**
+	 * Register a provider driver. Later registrations with the same
+	 * id replace earlier ones (last one wins), allowing overrides.
+	 *
+	 * @param ProviderInterface $provider
+	 * @return void
+	 */
+	public function register( ProviderInterface $provider ) {
+		$this->providers[ $provider->getId() ] = $provider;
+	}
 
-    /**
-     * All registered providers keyed by id.
-     *
-     * @return ProviderInterface[]
-     */
-    public function all(): array
-    {
-        return $this->providers;
-    }
+	/**
+	 * Fetch a registered provider by id.
+	 *
+	 * @param string $id
+	 * @return ProviderInterface|null
+	 */
+	public function get( string $id ) {
+		return $this->providers[ $id ] ?? null;
+	}
 
-    /**
-     * Providers formatted for admin UI dropdowns.
-     *
-     * @return array<int, array{id: string, label: string}>
-     */
-    public function toChoices(): array
-    {
-        $choices = [];
-        foreach ($this->providers as $provider) {
-            $choices[] = ['id' => $provider->getId(), 'label' => $provider->getLabel()];
-        }
-        return $choices;
-    }
+	/**
+	 * All registered providers keyed by id.
+	 *
+	 * @return ProviderInterface[]
+	 */
+	public function all(): array {
+		return $this->providers;
+	}
+
+	/**
+	 * Providers formatted for admin UI dropdowns.
+	 *
+	 * @return array<int, array{id: string, label: string}>
+	 */
+	public function toChoices(): array {
+		$choices = array();
+		foreach ( $this->providers as $provider ) {
+			$choices[] = array(
+				'id'    => $provider->getId(),
+				'label' => $provider->getLabel(),
+			);
+		}
+		return $choices;
+	}
 }
